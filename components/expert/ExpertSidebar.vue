@@ -30,11 +30,7 @@
           <PkIcon class="pi pi-history" />
           <span v-if="!collapsed">Analiz geçmişi</span>
         </NuxtLink>
-        <!-- Yalnızca süper admin: yapay zeka ayarı ve test sayfası (test verisi üretme) -->
-        <NuxtLink v-if="superAdmin" to="/expert/settings/ai" class="sidebar-link" :title="collapsed ? 'Yapay zeka' : undefined">
-          <PkIcon class="pi pi-sparkles" />
-          <span v-if="!collapsed">Yapay zeka</span>
-        </NuxtLink>
+        <!-- Yalnızca süper admin: test sayfası (test verisi üretme). Yapay zeka ayarı sistem admini menüsünde (AdminSidebar). -->
         <NuxtLink v-if="superAdmin" to="/expert/test" class="sidebar-link" :title="collapsed ? 'Test' : undefined">
           <PkIcon class="pi pi-code" />
           <span v-if="!collapsed">Test</span>
@@ -175,7 +171,6 @@ const individualSettings = computed(() => [
   { to: '/expert/settings/catalog-requests', label: 'Katalog talepleri', icon: 'pi pi-inbox' },
   { to: '/expert/settings/analyses', label: 'Analiz geçmişi', icon: 'pi pi-history' },
   ...(superAdmin.value ? [
-    { to: '/expert/settings/ai', label: 'Yapay zeka', icon: 'pi pi-sparkles' },
     { to: '/expert/test', label: 'Test', icon: 'pi pi-code' }
   ] : [])
 ])

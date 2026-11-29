@@ -23,6 +23,11 @@
         <PkIcon class="pi pi-box" />
         <span v-if="!collapsed">Paketler</span>
       </NuxtLink>
+      <!-- Yapay zeka ayarı bütün uygulama için tek; yalnız süper admin -->
+      <NuxtLink to="/ai-settings" class="sidebar-link" :title="collapsed ? 'Yapay zeka' : undefined">
+        <PkIcon class="pi pi-sparkles" />
+        <span v-if="!collapsed">Yapay zeka</span>
+      </NuxtLink>
     </nav>
 
     <div class="sidebar-bottom">

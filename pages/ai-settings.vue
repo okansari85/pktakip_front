@@ -1,10 +1,9 @@
 <template>
   <div class="ai-page">
     <div class="page-head">
-      <!-- Ana Sayfa yalnız bireysel uzmanda var; diğer hesaplarda sayfa yolu Genel Bakış'ta başlar -->
       <nav class="crumb" aria-label="Sayfa yolu">
         <PkIcon class="pi pi-home" aria-hidden="true" />
-        <NuxtLink :to="individual ? '/expert/anasayfa' : '/expert'">{{ individual ? 'Ana Sayfa' : 'Genel Bakış' }}</NuxtLink>
+        <NuxtLink to="/customers">Müşteriler</NuxtLink>
         <PkIcon class="pi pi-angle-right" aria-hidden="true" />
         <strong>Yapay zekâ ayarları</strong>
       </nav>
@@ -115,9 +114,9 @@
 
 <script setup lang="ts">
 // Ayarlar → Yapay zeka: rapor okuyan varsayılan istemci (Gemini / OpenAI / NVIDIA / yerel sunucu), okuma yöntemi (tek talimat /
-// çok ajanlı), modelleri ve API anahtarları.
-// Anahtarlar sunucuda şifreli; sayfaya yalnızca son 4 karakteri gelir. Şimdilik tüm uzmanlara açık (ileride süper admin).
-definePageMeta({ layout: 'expert-settings', middleware: ['expert', 'expert-super-admin'] })
+// çok ajanlı), modelleri ve API anahtarları. Bütün uygulama için tek ayar; yalnız süper admin (sistem admini menüsü, backend de yalnız super-admin).
+// Anahtarlar sunucuda şifreli; sayfaya yalnızca son 4 karakteri gelir.
+definePageMeta({ middleware: 'super-admin' })
 
 interface Provider {
   key: string; label: string; note: string; key_env: string; key_source: 'db' | 'env' | null; key_hint: string | null; env_key_set: boolean
@@ -129,8 +128,6 @@ interface Settings {
 }
 
 const { get, patch, errorMessage } = useExpertApi()
-const { multiUser, account, load: loadAccount } = useAccount()
-const individual = computed(() => !!account.value && !multiUser.value)
 // Sağlayıcı kartlarındaki simge (marka logosu kullanılmaz)
 const PROVIDER_ICON: Record<string, string> = { gemini: 'pi pi-sparkles', openai: 'pi pi-microchip-ai', nvidia: 'pi pi-bolt', local: 'pi pi-server' }
 // Son değişikliği yapan ve zamanı: katalogda yok, gizli; ileride açılabilir
@@ -200,7 +197,7 @@ const save = async () => {
   } finally { saving.value = false }
 }
 
-onMounted(() => { loadAccount(); load() })
+onMounted(load)
 </script>
 
 <style scoped>
