@@ -895,7 +895,8 @@ a.gb-ring-card:hover, a.gb-ring-card:focus-visible { box-shadow: 0 0 2px rgba(14
 .lk-adlar b { color: var(--admin-heading); font-size: 13px; font-weight: 600; }
 .lk-adlar small { color: var(--admin-muted); font-size: 11px; }
 .lk-grafik { position: relative; min-width: 0; height: calc(34px * var(--n)); }
-.lk-canvas { position: absolute; inset: 0; }
+/* PrimeVue Chart kökü satır içi position:relative veriyor; inset işlemez, yüksekliği açıkça ver */
+.lk-canvas { position: absolute; inset: 0; height: 100%; }
 /* Sağ üstteki Rapor yükle (ana düğme) */
 .gb-upload { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--pk-accent); color: var(--pk-on-accent); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 0 rgba(122, 91, 0, .15); }
 .gb-upload:hover, .gb-upload:focus-visible { background: var(--pk-accent-hover); }
