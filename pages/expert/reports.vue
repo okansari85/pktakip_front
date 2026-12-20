@@ -182,8 +182,8 @@
         </div>
 
         <div v-if="!data.installations.length" class="card state">Bu kapsamda tesisat yok.</div>
-        <div v-for="installation in data.installations" :key="installation.id" class="inst-row">
-          <section class="card inst-card">
+        <div v-for="installation in data.installations" :key="installation.id" class="card inst-row">
+          <section class="inst-card">
             <header>
               <h2>{{ installation.type?.name || installation.name }}</h2>
               <span class="status-pill" :class="installation.status"><PkIcon :class="STATUS_ICONS[installation.status]" aria-hidden="true" /> {{ INSTALLATION_STATUS[installation.status] || installation.status }}</span>
@@ -196,7 +196,7 @@
               <span><PkIcon class="pi pi-calendar" aria-hidden="true" /> Geçerlilik <strong>{{ formatDate(installation.next_control_date) }}</strong></span>
             </div>
           </section>
-          <section class="card systems-side">
+          <section class="systems-side">
             <h3>Sistemlerin durumu</h3>
             <ul v-if="physicalSystems(installation).length" class="row-list">
               <li v-for="system in physicalSystems(installation)" :key="system.name">
@@ -518,7 +518,8 @@ tfoot .num.total{background:color-mix(in srgb,var(--pk-accent) 16%,var(--admin-s
 :global(.dark-theme) .kpi-card{background:var(--admin-card)}
 .kpi-text{display:grid;gap:2px;min-width:0}.kpi-text strong{font-size:28px;font-weight:700;line-height:1.1}.kpi-text small{font-size:14px;font-weight:700}
 .kpi-arrow{margin-left:auto;font-size:15px}
-.inst-row{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);gap:24px;align-items:start}
+.inst-row{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);gap:0;align-items:stretch}
+.inst-row .systems-side{border-left:1px solid var(--admin-border,rgba(145,158,171,.24))}
 .inst-card{display:flex;flex-direction:column;padding:24px}
 .inst-card header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .inst-card h2{width:100%}
@@ -546,7 +547,7 @@ tfoot .num.total{background:color-mix(in srgb,var(--pk-accent) 16%,var(--admin-s
 .status-badge.belirtilmemis,.status-badge.rapor_yok,.status-pill.belirtilmemis,.status-pill.rapor_yok{background:var(--admin-chip);color:var(--admin-text)}
 .status-badge.rapor_bekleniyor{background:var(--admin-warning-bg);color:var(--admin-warning-text)}
 .scope-foot{margin:-4px 0 0;color:var(--admin-text);font-size:14px}
-@media(max-width:1180px){.inst-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inst-row{grid-template-columns:1fr}}
+@media(max-width:1180px){.inst-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inst-row{grid-template-columns:1fr}.inst-row .systems-side{border-left:0;border-top:1px solid var(--admin-border,rgba(145,158,171,.24))}}
 @media(max-width:1180px){.top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.top-right{grid-template-columns:1fr}.segment button{min-width:0}h1{font-size: 22px}}
 .count{padding:1px 7px;border-radius:999px;background:var(--admin-chip);color:var(--admin-muted);font-size:11px}
