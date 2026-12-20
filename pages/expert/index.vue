@@ -111,6 +111,30 @@
         </NuxtLink>
       </div>
 
+      <!-- Harita ve Genel durum (Lokasyonlar sekmesindekinin aynısı): ile / ilçeye tıklayınca sayfa o ile göre süzülür -->
+      <div class="map-grid">
+        <section class="card chart-card map-card">
+          <template v-if="districtMode">
+            <header><h3>{{ districtMode.name }} ilçe haritası</h3><small>İlçeye tıklayınca sayfa o ilçeye göre güncellenir; tekrar tıklayınca tüm ilçeler.</small></header>
+            <ExpertDistrictMap :city-code="districtMode.code" :stats="mapDistricts" :selected="selectedDistrict" @select="selectedDistrict = $event" />
+          </template>
+          <template v-else>
+            <header><h3>Türkiye haritası</h3><small>İle tıklayınca sayfa o ile göre güncellenir; tekrar tıklayınca tüm iller.</small></header>
+            <ExpertTurkeyMap :cities="mapCities" :selected="selectedCity" @select="selectedCity = $event" />
+          </template>
+          <div class="map-legend">
+            <span><i class="bad" /> Gecikmiş ya da uygun değil var</span>
+            <span><i class="warn" /> 60 gün içinde kontrol</span>
+            <span><i class="ok" /> Sorunsuz</span>
+            <span><i class="empty" /> Ekipman yok</span>
+          </div>
+        </section>
+        <section class="card chart-card gauge-card">
+          <header><h3>Genel durum</h3><small>{{ districtMode ? selectedDistrict || `${districtMode.name} · tüm ilçeler` : selectedCityName || 'Tüm iller' }}</small></header>
+          <ExpertScoreGauge class="gauge-fill" :score="data.score" />
+        </section>
+      </div>
+
       <div class="gb-grid">
         <!-- Satıra tıklayınca o günün penceresi açılır (takvimdeki gibi) -->
         <section class="card gb-panel">
@@ -471,8 +495,7 @@ const districtEnabled = computed(() => kamuAccount.value || pkAccount.value?.typ
 // Müşterilerin lokasyonları: lokasyon → il ve ilçe adı (bir kez alınır).
 const locationPlaces = ref<Record<number, { city: string; district: string }> | null>(null)
 watch(districtEnabled, async (enabled) => {
-  // Harita yalnız gizli bölümlerde: gizliyken müşteri / lokasyon listesi çekilmez.
-  if (!enabled || locationPlaces.value || !(SHOW_LEGACY_SUMMARY || SHOW_DETAIL_TABLES)) return
+  if (!enabled || locationPlaces.value) return
   try {
     const customers = await get<any>('/customers')
     const list = Array.isArray(customers) ? customers : customers?.items || customers?.data || []
@@ -1022,7 +1045,7 @@ h3{margin:0;color:var(--admin-heading);font-size:15px}header small{color:var(--a
 .link-button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--admin-link);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
 .muted{margin:0;color:var(--admin-muted);font-size:12px}.pad{padding:10px 0}.error-text{color:var(--admin-danger-text)}
 @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:1100px){.map-grid{grid-template-columns:1fr}}
+@media(max-width:1180px){.map-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.grid.two{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.location-row{grid-template-columns:1fr 64px}.location-row .progress-bar,.location-detail{grid-column:1 / -1}}
 /* Kart içi yükleniyor: eski içerik soluk, kartın ortasında dönen gösterge */
 .reloading .card:not(.state),.reloading .kpi,.card.loading,.kpi.loading{position:relative}
