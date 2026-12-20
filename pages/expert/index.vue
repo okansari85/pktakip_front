@@ -145,6 +145,28 @@
           </div>
         </section>
       </div>
+      <!-- Lokasyon kıyaslaması: üstteki seçimdeki lokasyonlar (tek lokasyonda gizli); dört sütun her biri kendi ölçeğinde,
+           satırlar hizalı. Lokasyon adına tıklayınca üstteki seçicide o lokasyon seçilir. -->
+      <section v-if="compareRows.length > 1" class="card gb-panel lk-kart">
+        <header class="gb-panel-head">
+          <h3>Lokasyon kıyaslaması</h3>
+          <small>Seçili kapsamdaki lokasyonlar · en çok süresi geçen üstte</small>
+        </header>
+        <div class="lk-kaydir">
+          <div class="lk-govde" :style="{ '--n': compareRows.length }">
+            <div class="lk-bas">Lokasyon</div>
+            <div v-for="column in COMPARE_COLUMNS" :key="column.key" class="lk-bas">{{ column.label }}</div>
+            <div class="lk-adlar">
+              <button v-for="row in compareRows" :key="row.id" type="button" :title="`${row.name} lokasyonuna geç`" @click="setLocation(row.id)">
+                <b>{{ row.name }}</b><small v-if="row.firms">{{ row.firms }}</small>
+              </button>
+            </div>
+            <div v-for="chart in compareCharts" :key="chart.key" class="lk-grafik">
+              <Chart type="bar" :data="chart.data" :options="COMPARE_OPTIONS" :plugins="COMPARE_PLUGINS" class="lk-canvas" />
+            </div>
+          </div>
+        </div>
+      </section>
       <ExpertControlDayModal v-if="priorityDate" :date="priorityDate" :entries="entriesOnDate(priorityDate)" :query="viewQuery" @close="priorityDate = null" />
     </template>
 
@@ -685,6 +707,54 @@ const priorityRows = computed(() => {
       when: entry.days_left < 0 ? `${trNumber(-entry.days_left)} gün gecikti` : entry.days_left === 0 ? 'Bugün' : `${entry.days_left} gün kaldı`
     }))
 })
+// Lokasyon kıyaslaması (Chart.js yatay çubuk, sütun başına bir grafik, her biri kendi ölçeğinde). Süresi geçen ve uygun değil
+// üstteki kartlarla aynı hesap (ekipman + o lokasyonun tesisatları); açık bulgu kapanmamış bulgular (backend open_findings);
+// ekipman / tesisat aktif ekipman + tesisat. Sıra sabit: süresi geçen, eşitse uygun değil.
+const COMPARE_COLUMNS = [
+  { key: 'overdue', label: 'Süresi geçen kontrol', color: '#dc2626' },
+  { key: 'nonconforming', label: 'Uygun değil', color: '#f59e0b' },
+  { key: 'findings', label: 'Açık bulgu', color: '#0f766e' },
+  { key: 'assets', label: 'Ekipman / tesisat', color: '#94a3b8' }
+] as const
+const compareRows = computed(() => {
+  const installations = new Map<number, any[]>()
+  for (const item of data.value?.installations || []) installations.set(item.location?.id, [...(installations.get(item.location?.id) || []), item])
+  return (data.value?.locations || []).map((location: any) => {
+    const own = installations.get(location.location_id) || []
+    return {
+      id: location.location_id as number,
+      name: locationLabel(location.location_id, location.location_name),
+      firms: (groups.value.find(group => group.location_id === location.location_id)?.items || []).map(item => item.company_name).join(', '),
+      overdue: location.overdue + own.filter(item => item.days_left !== null && item.days_left !== undefined && item.days_left < 0).length,
+      nonconforming: location.nonconforming + own.filter(item => item.status === 'uygun_degil').length,
+      findings: location.open_findings || 0,
+      assets: location.total + own.length
+    }
+  }).sort((a: any, b: any) => b.overdue - a.overdue || b.nonconforming - a.nonconforming)
+})
+const compareCharts = computed(() => COMPARE_COLUMNS.map(column => ({
+  key: column.key,
+  data: { labels: compareRows.value.map((row: any) => row.name), datasets: [{ data: compareRows.value.map((row: any) => row[column.key]), backgroundColor: column.color, borderRadius: 4, barThickness: 14 }] }
+})))
+const COMPARE_OPTIONS = {
+  indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { right: 44 } },
+  scales: { x: { display: false, beginAtZero: true }, y: { display: false } },
+  plugins: { legend: { display: false }, tooltip: { callbacks: { title: (items: any[]) => items[0]?.label } } }
+}
+// Çubuğun sağında sayı (renk ve yazı tipi temadan).
+const COMPARE_PLUGINS = [{
+  id: 'lkDeger',
+  afterDatasetsDraw (chart: any) {
+    const ctx = chart.ctx
+    const style = getComputedStyle(chart.canvas)
+    ctx.save()
+    ctx.font = `600 12px ${style.fontFamily}`
+    ctx.fillStyle = style.getPropertyValue('--admin-text').trim() || '#334155'
+    ctx.textBaseline = 'middle'
+    chart.getDatasetMeta(0).data.forEach((bar: any, index: number) => ctx.fillText(trNumber(chart.data.datasets[0].data[index]), bar.x + 6, bar.y))
+    ctx.restore()
+  }
+}]
 // Kontrol takvimi kartı: en yakın kontrol günü.
 const nextDay = computed(() => agendaNextDay(data.value?.agenda))
 const nextDate = computed(() => {
@@ -814,6 +884,18 @@ a.gb-ring-card:hover, a.gb-ring-card:focus-visible { box-shadow: 0 0 2px rgba(14
 .gb-list { padding: 0 8px 8px; }
 .gb-more { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--admin-accent-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .gb-more:hover, .gb-more:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+/* Lokasyon kıyaslaması: ad sütunu + dört grafik sütunu; satır 34px, grafikler aynı yükseklikte (hizalı). Dar ekranda yatay kaydırılır. */
+.lk-kaydir { overflow-x: auto; padding: 4px 20px 18px; }
+.lk-govde { display: grid; grid-template-columns: 200px repeat(4, minmax(150px, 1fr)); gap: 0 18px; min-width: 870px; }
+.lk-bas { padding: 0 0 8px; overflow: hidden; color: var(--admin-muted); font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lk-adlar { min-width: 0; display: flex; flex-direction: column; }
+.lk-adlar button { height: 34px; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
+.lk-adlar button:hover, .lk-adlar button:focus-visible { background: var(--admin-hover); }
+.lk-adlar b, .lk-adlar small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-adlar b { color: var(--admin-heading); font-size: 13px; font-weight: 600; }
+.lk-adlar small { color: var(--admin-muted); font-size: 11px; }
+.lk-grafik { position: relative; min-width: 0; height: calc(34px * var(--n)); }
+.lk-canvas { position: absolute; inset: 0; }
 /* Sağ üstteki Rapor yükle (ana düğme) */
 .gb-upload { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--pk-accent); color: var(--pk-on-accent); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 0 rgba(122, 91, 0, .15); }
 .gb-upload:hover, .gb-upload:focus-visible { background: var(--pk-accent-hover); }
