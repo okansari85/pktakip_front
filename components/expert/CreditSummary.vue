@@ -41,8 +41,7 @@ strong{color:var(--admin-heading);font-size:14px}strong.empty{color:var(--admin-
 small{color:var(--admin-muted);font-size:11px}
 .bar{height:4px;border-radius:999px;background:rgba(145,158,171,.2);overflow:hidden}.bar span{display:block;height:100%;background:var(--pk-accent)}
 .credit-summary.compact{padding:9px 10px;gap:5px;background:transparent;border:1px solid var(--admin-sidebar-border);box-shadow:none}
-.credit-summary.compact .label{color:var(--admin-sidebar-muted)}
-.credit-summary.compact strong{font-size:12px;color:var(--admin-sidebar-text, var(--admin-heading))}
+.credit-summary.compact strong{font-size:12px;color:var(--admin-sidebar-strong, var(--admin-heading))}
 .credit-summary.compact strong.empty{color:var(--admin-danger-text)}
 .credit-summary.compact .bar{background:var(--admin-sidebar-border)}
 </style>

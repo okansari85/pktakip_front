@@ -34,9 +34,9 @@
   --pk-success: var(--pk-success-main);
   --pk-danger: var(--pk-error);
 
-  --admin-background: #f8fafc;
-  /* Panel zemini: düz çok açık gri; ışık / degrade yok. */
-  --admin-backdrop: #f8fafc;
+  /* Sayfa zemini (kartların arkası): çok hafif turkuaz (gece laciverti menünün 3. rengi); ışık / degrade yok. */
+  --admin-background: #f4f9f8;
+  --admin-backdrop: #f4f9f8;
   --admin-surface: #ffffff;
   /* Kartlar düz beyaz, gölgeyle ayrılır. */
   --admin-card: #ffffff;
@@ -69,9 +69,9 @@
   --admin-warning-text: var(--pk-warning-dark);
   --admin-danger-bg: rgba(255, 72, 66, .12);
   --admin-danger-text: var(--pk-error-dark);
-  /* Bilgi (mavi) durum: ör. "Devam ediyor" */
-  --admin-info-bg: #eff8ff;
-  --admin-info-text: #175cd3;
+  /* Bilgi (turkuaz) durum: ör. "Devam ediyor" */
+  --admin-info-bg: #e6f6f3;
+  --admin-info-text: #0f766e;
   /* Yaklaşan kontrol (60 gün içinde) kalan gün yazısı: sarı */
   --admin-upcoming-text: #ca8a04;
   --admin-link: #7a5b00;

@@ -187,21 +187,27 @@ watch(settingsActive, active => { if (active) settingsOpen.value = true })
 
 <style scoped>
 /* Sayfa uzasa da menü ekran boyunda sabit kalır (yapışık); menü ekrana sığmazsa kendi içinde kayar.
-   Sarı-beyaz tasarım: düz beyaz panel, sağda ince çizgi; seçili satır açık sarı zemin + koyu yazı, simgesi koyu sarı. */
+   Gece laciverti menü: koyu zemin, açık yazı, sağda çizgi yok; seçili satır yarı saydam sarı zemin + beyaz yazı, simgesi sarı.
+   Menü koyu olduğundan ortak renkler (seçili satır, rozet, ayırıcı, soluk yazı) burada koyu zemine göre verilir; kredi kutusu da bunları kullanır.
+   color-scheme: menü kendi içinde kayınca kaydırma çubuğu da koyu olsun. */
 .expert-sidebar {
-  --admin-sidebar: var(--admin-surface); --admin-sidebar-text: #475569; --admin-sidebar-muted: #94a3b8;
-  --admin-sidebar-hover: #f1f5f9; --admin-sidebar-border: var(--admin-border); --admin-sidebar-strong: #0f172a;
+  --admin-sidebar: #0f172a; --admin-sidebar-text: #c3cad5; --admin-sidebar-muted: #7c8799;
+  --admin-sidebar-hover: rgba(255, 255, 255, .06); --admin-sidebar-border: rgba(255, 255, 255, .1); --admin-sidebar-strong: #fff;
+  --admin-accent-soft: rgba(255, 193, 7, .15); --admin-accent-text: var(--pk-accent); --admin-danger-bg: rgba(240, 68, 56, .18); --admin-danger-text: #ffb4ab;
+  --admin-row-border: rgba(255, 255, 255, .08); --admin-muted: #94a3b8;
+  color-scheme: dark;
   position: sticky; top: 0; align-self: flex-start; width: 256px; height: 100vh; margin: 0; overflow-y: auto; padding: 20px 14px 14px; display: flex; flex-direction: column; flex-shrink: 0;
-  background: var(--admin-sidebar); color: var(--admin-sidebar-text); border-right: 1px solid var(--admin-sidebar-border); transition: width .2s ease, padding .2s ease;
+  background: var(--admin-sidebar); color: var(--admin-sidebar-text); border-right: 1px solid transparent; transition: width .2s ease, padding .2s ease;
 }
-:global(.dark-theme) .expert-sidebar { --admin-sidebar-text: #cbd5e1; --admin-sidebar-muted: #94a3b8; --admin-sidebar-hover: rgba(148, 163, 184, .1); --admin-sidebar-border: #1e293b; --admin-sidebar-strong: #fff; }
+/* Koyu temada bugünkü koyu menü zemini (kartlarla aynı) ve sağdaki ince çizgi kalır. */
+.dark-theme .expert-sidebar { --admin-sidebar: var(--admin-surface); border-right-color: var(--admin-border); }
 .expert-sidebar.collapsed { width: 76px; padding-left: 12px; padding-right: 12px; }
 .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 22px; }
 .brand-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; background: var(--pk-logo); mask: var(--pk-logo-shape) center / contain no-repeat; color: var(--pk-on-accent); }
 .brand-icon svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .sidebar-brand strong { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.03em; color: var(--admin-sidebar-strong); }
 .collapsed .sidebar-brand { justify-content: center; padding-left: 0; padding-right: 0; }
-.sidebar-brand strong span { color: #f5b400; }
+.sidebar-brand strong span { color: var(--pk-accent); }
 .sidebar-brand small { display: block; margin-top: 1px; color: var(--admin-sidebar-muted); font-size: 11px; }
 .sidebar-label { padding: 0 12px 6px; color: var(--admin-sidebar-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
 .sidebar-nav { display: grid; gap: 2px; }
