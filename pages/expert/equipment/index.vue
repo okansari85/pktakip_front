@@ -1,7 +1,22 @@
 <template>
   <div class="equipment-page">
-    <!-- Üst sıra: başlık ve kontrolü en yakın ekipman, sayı kartları ve kontrol kapsamı -->
-    <div class="top">
+    <!-- Başlık: kapsam üstteki seçiciden (lokasyon · firma); rapor yükleme ve yeni ekipman düğmeleri sağda (lokasyon seçiliyken) -->
+    <div class="page-head">
+      <div class="head-title">
+        <h1>Ekipmanlar</h1>
+        <p class="lead">{{ context ? contextLabel : 'Üstten lokasyon ve firma seçin.' }}</p>
+      </div>
+      <div v-if="context" class="head-actions">
+        <!-- Toplu rapor yükleme (tek ekipmanlı raporlar, yangın ekipmanları hariç): raporlar sırayla okunur, satır satır eşleştirilip kaydedilir -->
+        <button v-tooltip.bottom="'Birden fazla tek ekipmanlı raporu birlikte yükleyin; sırayla okunur, ekipmanlarla eşleştirilip kaydedilir (yangın ekipmanları hariç).'" class="outline-button" type="button" :disabled="bulkAnalysisOpen" @click="bulkAnalysisOpen = true"><PkIcon class="pi pi-files" /> Toplu rapor yükle</button>
+        <!-- Rapordan ekipman tanımla: eşleşen ekipmana ekler ya da yeni ekipman tanımlar -->
+        <button v-tooltip.bottom="'Periyodik kontrol raporunu yükleyin; eşleşen ekipmana eklenir ya da rapordaki ekipman yeni tanımlanır.'" class="outline-button" type="button" @click="fromReportOpen = true"><PkIcon class="pi pi-file-arrow-up" /> Rapor yükle</button>
+        <button v-tooltip.bottom="'Ekipmanı rapor olmadan, elle tanımlayın.'" class="primary-button" type="button" @click="openCreate"><PkIcon class="pi pi-plus" /> Yeni ekipman</button>
+      </div>
+    </div>
+
+    <!-- Eski üst sıra (sayfa yolu, kontrolü en yakın ekipman kartı, 4 pastel sayı kartı, Kontrol kapsamı): yeni tasarımda yok, gizli (SHOW_LEGACY_TOP) -->
+    <div v-if="SHOW_LEGACY_TOP" class="top">
       <div class="top-left">
         <!-- Ana Sayfa yalnız bireysel uzmanda var; diğer hesaplarda sayfa yolu Genel Bakış'ta başlar -->
         <nav class="crumb" aria-label="Sayfa yolu">
@@ -10,8 +25,6 @@
           <PkIcon class="pi pi-angle-right" aria-hidden="true" />
           <strong>Ekipmanlar</strong>
         </nav>
-        <h1>Ekipmanlar</h1>
-        <p class="lead">{{ context ? contextLabel : 'Üstten lokasyon ve firma seçin.' }}</p>
         <!-- Kontrolü en yakın aktif ekipman (yaklaşan yoksa süresi en çok geçen); fotoğrafı varsa gösterilir -->
         <section v-if="context && featured" class="card featured">
           <div class="featured-head">
@@ -49,57 +62,69 @@
       </div>
     </div>
 
-    <div v-if="!context" class="card empty-state">
-      <PkIcon class="pi pi-map-marker" />
-      <strong>Lokasyon seçilmedi</strong>
-      <span>Ekipmanları görmek için üstteki Lokasyon kutusundan seçim yapın.</span>
+    <!-- Sayı kartları (lokasyondaki aktif ekipmanlardan): süresi geçen / yaklaşan listeyi süzer (tekrar tıklayınca kalkar);
+         Açık bulgu Bulgu Takip'in sayacı (menü rozetiyle aynı), kartı Bulgu Takip'i açar -->
+    <div v-if="context" class="stat-cards">
+      <button type="button" class="card stat" :class="{ active: statusFilter === 'overdue' }" @click="onKpi('overdue')">
+        <span class="stat-text"><small>Süresi geçen</small><strong class="bad">{{ counts.overdue }}</strong><span>Listeyi bunlara süz</span></span>
+        <span class="stat-icon"><PkIcon class="pi pi-alarm-clock" /></span>
+      </button>
+      <button type="button" class="card stat" :class="{ active: statusFilter === 'soon' }" @click="onKpi('soon')">
+        <span class="stat-text"><small>Kontrolü yaklaşan</small><strong class="warn">{{ counts.soon }}</strong><span :title="nextSoonText">{{ nextSoonText }}</span></span>
+        <span class="stat-icon"><PkIcon class="pi pi-calendar-clock" /></span>
+      </button>
+      <button type="button" class="card stat" @click="onKpi('findings')">
+        <span class="stat-text"><small>Açık bulgu</small><strong>{{ openFindings ?? '—' }}</strong><span>Bulgu Takip'te aç</span></span>
+        <span class="stat-icon"><PkIcon class="pi pi-list-check" /></span>
+      </button>
     </div>
 
-    <!-- Sekmeler, süzgeçler, düğmeler ve tablo tek kartta -->
+    <div v-if="!context" class="card info-screen">
+      <span class="info-icon"><PkIcon class="pi pi-map-marker" /></span>
+      <h2>Lokasyon seçilmedi</h2>
+      <p>Ekipmanları görmek için üstteki Lokasyon kutusundan seçim yapın.</p>
+    </div>
+
+    <!-- Sekmeler, süzgeçler ve tablo tek kartta -->
     <section v-else class="card list-card">
+      <!-- Kategori sekmeleri: başta Tümü (varsayılan; adres satırında kategori yok), sonra ekipmanı olan kategoriler -->
       <div v-if="visibleCategories.length" class="tabs">
+        <button type="button" :class="{ active: !categoryFilter }" @click="selectCategory(null)">Tümü <span class="count">{{ inTabs.length }}</span></button>
         <button v-for="category in visibleCategories" :key="category.slug" type="button" :class="{ active: categoryFilter === category.slug }" @click="selectCategory(category.slug)">
-          <PkIcon :class="['pi', category.icon || 'pi-box']" aria-hidden="true" /> {{ category.name }} <span class="count">{{ countByCategory[category.slug] || 0 }}</span>
+          {{ category.name }} <span class="count">{{ countByCategory[category.slug] || 0 }}</span>
         </button>
       </div>
 
-      <div class="toolbar">
-        <template v-if="equipment.length">
+      <!-- Süzgeçler (rapor ve ekipman ekleme düğmeleri başlıkta) -->
+      <div v-if="equipment.length" class="toolbar">
+        <span class="pill-select">
+          <select v-model="typeFilter" aria-label="Ekipman türü">
+            <option :value="null">Ekipman türü</option>
+            <option v-for="type in visibleTypes" :key="type.id" :value="type.id">{{ type.name }} ({{ type.count }})</option>
+          </select>
+          <PkIcon class="pi pi-chevron-down" aria-hidden="true" />
+        </span>
+        <template v-if="!showForms">
           <span class="pill-select">
-            <select v-model="typeFilter" aria-label="Ekipman türü">
-              <option :value="null">Ekipman türü</option>
-              <option v-for="type in visibleTypes" :key="type.id" :value="type.id">{{ type.name }} ({{ type.count }})</option>
+            <select v-model="statusFilter" aria-label="Durum">
+              <option value="">Durum</option>
+              <option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
+              <option value="overdue">Süresi geçmiş</option>
+              <option value="soon">Kontrolü yaklaşan</option>
             </select>
             <PkIcon class="pi pi-chevron-down" aria-hidden="true" />
           </span>
-          <template v-if="!showForms">
-            <span class="pill-select">
-              <select v-model="statusFilter" aria-label="Durum">
-                <option value="">Durum</option>
-                <option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
-                <option value="overdue">Süresi geçmiş</option>
-                <option value="soon">Kontrolü yaklaşan</option>
-              </select>
-              <PkIcon class="pi pi-chevron-down" aria-hidden="true" />
-            </span>
-            <!-- Pasife alınan ekipmanlar varsayılan olarak gizli -->
-            <span class="pill-select">
-              <select v-model="activeFilter" aria-label="Aktiflik">
-                <option value="active">Aktif olanlar</option>
-                <option value="passive">Pasif olanlar</option>
-                <option value="all">Tümü</option>
-              </select>
-              <PkIcon class="pi pi-chevron-down" aria-hidden="true" />
-            </span>
-            <div class="search-box"><PkIcon class="pi pi-search" /><input v-model="search" type="text" placeholder="Kod, marka veya seri no ara" aria-label="Ara" /></div>
-          </template>
+          <!-- Pasife alınan ekipmanlar varsayılan olarak gizli -->
+          <span class="pill-select">
+            <select v-model="activeFilter" aria-label="Aktiflik">
+              <option value="active">Aktif olanlar</option>
+              <option value="passive">Pasif olanlar</option>
+              <option value="all">Tümü</option>
+            </select>
+            <PkIcon class="pi pi-chevron-down" aria-hidden="true" />
+          </span>
+          <div class="search-box"><PkIcon class="pi pi-search" /><input v-model="search" type="text" placeholder="Kod, marka veya seri no ara" aria-label="Ara" /></div>
         </template>
-        <span class="toolbar-spacer" />
-        <!-- Toplu rapor yükleme (tek ekipmanlı raporlar, yangın ekipmanları hariç): raporlar sırayla okunur, satır satır eşleştirilip kaydedilir -->
-        <button v-tooltip.bottom="'Birden fazla tek ekipmanlı raporu birlikte yükleyin; sırayla okunur, ekipmanlarla eşleştirilip kaydedilir (yangın ekipmanları hariç).'" class="outline-button" type="button" :disabled="bulkAnalysisOpen" @click="bulkAnalysisOpen = true"><PkIcon class="pi pi-copy" /> Toplu rapor yükle</button>
-        <!-- Rapordan ekipman tanımla: eşleşen ekipmana ekler ya da yeni ekipman tanımlar -->
-        <button v-tooltip.bottom="'Periyodik kontrol raporunu yükleyin; eşleşen ekipmana eklenir ya da rapordaki ekipman yeni tanımlanır.'" class="outline-button" type="button" @click="fromReportOpen = true"><PkIcon class="pi pi-upload" /> Rapor yükle</button>
-        <button v-tooltip.bottom="'Ekipmanı rapor olmadan, elle tanımlayın.'" class="primary-button" type="button" @click="openCreate"><PkIcon class="pi pi-plus" /> Yeni ekipman</button>
       </div>
 
       <!-- Yangın söndürme cihazı (tüp) seçiliyken: tüp listesi, toplu kontrol formları ve formlarda eşleştirme bekleyenler -->
@@ -141,7 +166,7 @@
             <span class="bulk-spacer" />
             <button v-if="selectedActive.length" class="secondary-button small" type="button" @click="deactivateIds = selectedActive"><PkIcon class="pi pi-ban" /> Pasife al ({{ selectedActive.length }})</button>
             <button v-if="selectedPassive.length" class="secondary-button small" type="button" :disabled="activating" @click="activate(selectedPassive)"><PkIcon class="pi pi-check-circle" /> Aktife al ({{ selectedPassive.length }})</button>
-            <button class="danger-button" type="button" :disabled="bulkDeleting" @click="bulkDelete">
+            <button class="danger-button" type="button" :disabled="bulkDeleting" @click="bulkDelete()">
               <PkIcon :class="bulkDeleting ? 'pi pi-spin pi-spinner' : 'pi pi-trash'" /> Seçilenleri sil
             </button>
           </div>
@@ -149,13 +174,13 @@
             <thead>
               <tr>
                 <th class="check-col"><input type="checkbox" :checked="allSelected" :indeterminate="selected.length > 0 && !allSelected" title="Tümünü seç" @change="toggleAll" /></th>
-                <th class="no-col">Ekipman no</th><th v-if="SHOW_TYPE_COLUMN">Tür / Etiket</th><th>Ekipman</th><th>Konum</th><th>Son kontrol</th><th>Gelecek kontrol</th><th v-if="SHOW_DAYS_COLUMN">Kalan gün</th><th>Durum</th><th class="actions-col">İşlemler</th>
+                <th class="no-col">Ekipman no</th><th v-if="SHOW_TYPE_COLUMN">Tür / Etiket</th><th>Ekipman</th><th>Konum</th><th class="date-col">Son kontrol</th><th class="next-col">Gelecek kontrol</th><th v-if="SHOW_DAYS_COLUMN">Kalan gün</th><th class="status-col">Durum</th><th class="actions-col">İşlemler</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in pagedItems" :key="item.id" :class="{ selected: selected.includes(item.id), passive: !item.is_active }" @click="navigateTo(`/expert/equipment/${item.id}`)">
                 <td class="check-col" @click.stop><input v-model="selected" type="checkbox" :value="item.id" :aria-label="`${item.code || item.name || item.type?.name || 'Ekipman'} seç`" /></td>
-                <td class="no-col"><strong v-if="item.code">{{ item.code }}</strong><span v-else class="muted">—</span></td>
+                <td class="no-col"><strong v-if="item.code" :title="item.code">{{ item.code }}</strong><span v-else class="muted">—</span></td>
                 <td v-if="SHOW_TYPE_COLUMN">
                   <div class="type-cell">
                     <span>{{ item.type?.name }}</span>
@@ -175,13 +200,17 @@
                     <small v-if="unitOfEquipment(item.id) || areaOf(item) || item.place">{{ [unitOfEquipment(item.id)?.name, areaOf(item)?.label, item.place].filter(Boolean).join(' · ') }}</small>
                   </div>
                 </td>
-                <td>{{ formatDate(item.last_control_date) }}</td>
-                <td>{{ formatDate(item.next_control_date) }}</td>
+                <td class="date-col">{{ formatDate(item.last_control_date) }}</td>
+                <!-- Geçmişse kırmızı + "N gün geçti", 30 gün içindeyse "N gün kaldı" (aktif ekipmanda) -->
+                <td class="next-col" :class="dueClass(item)">
+                  {{ formatDate(item.next_control_date) }}
+                  <small v-if="dueClass(item)" class="due-text">{{ dueText(item.days_left) }}</small>
+                </td>
                 <td v-if="SHOW_DAYS_COLUMN">
                   <span v-if="!item.is_active" class="passive-tag" :title="passiveTitle(item)">Pasif</span>
                   <span v-else class="days" :class="daysKey(item.days_left)">{{ daysText(item.days_left) }}</span>
                 </td>
-                <td>
+                <td class="status-col">
                   <span class="status-badge" :class="item.status">{{ STATUS_LABELS[item.status] }}</span>
                   <!-- Kalan gün sütunu gizliyken pasif bilgisi durumun yanında -->
                   <span v-if="!SHOW_DAYS_COLUMN && !item.is_active" class="passive-tag" :title="passiveTitle(item)">Pasif</span>
@@ -194,21 +223,20 @@
                 <td class="actions-col" @click.stop>
                   <div class="row-actions">
                     <button v-tooltip.top="'Önizle'" class="icon-button" type="button" aria-label="Önizle" @click="previewItem = item"><PkIcon class="pi pi-eye" /></button>
-                    <!-- Pasif ekipmana kontrol eklenmez. Tesisata bağlı ekipman: kontrolü tesisat raporundan gelir (rapor / rapor bekleniyor tesisatta) -->
-                    <template v-if="!item.is_active" />
+                    <!-- Pasif ekipmana kontrol eklenmez (boşluk: ikonlar satırlar arasında hizalı kalsın). Tesisata bağlı ekipman: kontrolü
+                         tesisat raporundan gelir (rapor / rapor bekleniyor tesisatta) -->
+                    <span v-if="!item.is_active" class="icon-gap" aria-hidden="true" />
                     <NuxtLink v-else-if="item.installation" v-tooltip.top="`Kontrolü ${item.installation.name} raporundan gelir`" class="icon-button" to="/expert/installations" :aria-label="`Kontrolü ${item.installation.name} raporundan gelir`"><PkIcon class="pi pi-sitemap" /></NuxtLink>
-                    <template v-else>
-                      <button v-tooltip.top="'Yeni Periyodik Kontrol Raporu Yükle'" class="icon-button" type="button" aria-label="Yeni Periyodik Kontrol Raporu Yükle" @click="reportItem = item"><PkIcon class="pi pi-file-arrow-up" /></button>
-                      <!-- Diğer işlemler: rapor bekleniyor -->
-                      <button v-tooltip.top="'Diğer işlemler'" class="icon-button more" type="button" aria-label="Diğer işlemler" aria-haspopup="true" @click="openRowMenu($event, item)"><PkIcon class="pi pi-ellipsis-h" /></button>
-                    </template>
+                    <button v-else v-tooltip.top="'Yeni Periyodik Kontrol Raporu Yükle'" class="icon-button" type="button" aria-label="Yeni Periyodik Kontrol Raporu Yükle" @click="reportItem = item"><PkIcon class="pi pi-file-arrow-up" /></button>
+                    <!-- Diğer işlemler: düzenle, rapor bekleniyor, pasife al, sil (satıra göre; openRowMenu) -->
+                    <button v-tooltip.top="'Diğer işlemler'" class="icon-button" type="button" aria-label="Diğer işlemler" aria-haspopup="true" @click="openRowMenu($event, item)"><PkIcon class="pi pi-ellipsis-h" /></button>
                   </div>
                 </td>
               </tr>
             </tbody>
           </PkTable>
           <div class="table-footer">
-            <span>{{ pageStart + 1 }}–{{ Math.min(pageStart + PAGE_SIZE, filtered.length) }} / toplam {{ filtered.length }} ekipman · sayfada {{ PAGE_SIZE }}</span>
+            <span>{{ pageStart + 1 }}–{{ Math.min(pageStart + PAGE_SIZE, filtered.length) }} / toplam {{ filtered.length }} ekipman</span>
             <div v-if="pageCount > 1" class="pager">
               <button type="button" :disabled="page === 1" @click="page--"><PkIcon class="pi pi-angle-left" /> Önceki</button>
               <span>Sayfa {{ page }} / {{ pageCount }}</span>
@@ -314,6 +342,8 @@ const SHOW_TYPE_COLUMN = false // Tür / Etiket sütunu
 const SHOW_DAYS_COLUMN = false // Kalan gün sütunu (pasif etiketi bu sırada Durum'da)
 const SHOW_FINDINGS_INFO = false // Durum sütunundaki "N bulgu" ve üstüne gelince liste
 const SHOW_TYPE_FINDINGS = false // Tür seçiliyken o türün bulguları kutusu
+// Yeni tasarımda (20 Ara 2026 taslağı) olmayan: 3 sade kart ve başlık onun yerine.
+const SHOW_LEGACY_TOP = false // Eski üst sıra: sayfa yolu, kontrolü en yakın ekipman kartı, 4 pastel sayı kartı, Kontrol kapsamı
 
 interface CatalogType { id: number; slug?: string; name: string; default_period_months: number | null; default_scope: 'location' | 'workplace'; variants?: string[]; variant_label?: string | null }
 interface CatalogCategory { slug: string; name: string; kind: 'equipment' | 'installation'; icon?: string | null; types: CatalogType[] }
@@ -356,7 +386,10 @@ const visibleCategories = computed(() => {
   const all = countBy(equipment.value)
   return equipmentCategories.value.filter(c => all[c.slug])
 })
-const inCategory = computed(() => scoped.value.filter(item => item.category?.slug === categoryFilter.value))
+// Tümü sekmesi: sekmelerdeki kategorilerin hepsi (sayısı sekme sayılarının toplamı); kategori seçiliyse yalnız o.
+const tabSlugs = computed(() => new Set(visibleCategories.value.map(c => c.slug)))
+const inTabs = computed(() => scoped.value.filter(item => tabSlugs.value.has(item.category?.slug)))
+const inCategory = computed(() => categoryFilter.value ? scoped.value.filter(item => item.category?.slug === categoryFilter.value) : inTabs.value)
 const visibleTypes = computed(() => {
   const map = new Map<number, { id: number; name: string; count: number }>()
   for (const item of inCategory.value) {
@@ -395,7 +428,8 @@ const pagedItems = computed(() => filtered.value.slice(pageStart.value, pageStar
 watch([search, statusFilter, categoryFilter, typeFilter, activeFilter, context], () => { page.value = 1 })
 watch(pageCount, count => { if (page.value > count) page.value = count })
 
-const selectCategory = (slug: string) => { categoryFilter.value = slug; typeFilter.value = null }
+// null: Tümü sekmesi
+const selectCategory = (slug: string | null) => { categoryFilter.value = slug; typeFilter.value = null }
 
 // --- Üst sıra: sayı kartları, kontrol kapsamı ve kontrolü en yakın ekipman (lokasyondaki aktif ekipmanlardan) ---
 // Kontrolü yaklaşan: kalan gün 0–30 (listedeki "yaklaşan" rengiyle aynı eşik).
@@ -429,13 +463,45 @@ const featured = computed(() => {
 const featuredTitle = computed(() => [featured.value?.name || featured.value?.type?.name, featured.value?.code].filter(Boolean).join(' '))
 const featuredModel = computed(() => [featured.value?.brand, featured.value?.model].filter(Boolean).join(' '))
 const dueText = (days: number) => days < 0 ? `${-days} gün geçti` : days === 0 ? 'Bugün' : `${days} gün kaldı`
+// Kontrolü yaklaşan kartının alt satırı: kontrolü en yakın (0–30 gün) aktif ekipmanın tarihi ve türü.
+const nextSoon = computed(() => activeItems.value.filter(isSoon).sort((a, b) => a.days_left - b.days_left)[0] || null)
+const nextSoonText = computed(() => nextSoon.value
+  ? [`En yakını ${formatDate(nextSoon.value.next_control_date)}`, nextSoon.value.type?.name].filter(Boolean).join(' · ')
+  : 'Listeyi bunlara süz')
+// Gelecek kontrol hücresi (aktif ekipman): süresi geçtiyse kırmızı, 30 gün içindeyse alt satır turuncu (eşik isSoon ile aynı).
+const dueClass = (item: any) => !item.is_active ? '' : item.days_left < 0 ? 'due-overdue' : isSoon(item) ? 'due-soon' : ''
 
-// Satırdaki "Diğer işlemler" menüsü (rapor bekleniyor). PrimeVue menüsü uygulamanın açık / koyu temasıyla.
+// Açık bulgu kartı: Bulgu Takip, menü rozeti ve Genel Bakış'la aynı sayım (kapanmamış bütün bulgular, tesisatlarınkiler dahil),
+// seçili lokasyonda; firma / işyeri seçiliyse o işyerinde. Liste her yenilendiğinde tazelenir (loadEquipment).
+const openFindings = ref<number | null>(null)
+let findingsRequest = 0
+const loadFindingCount = async () => {
+  const no = ++findingsRequest
+  if (!context.value) { openFindings.value = null; return }
+  try {
+    const result = await get<{ open: number }>('/pk-findings/count', {
+      'location_ids[]': [context.value.location_id],
+      ...(context.value.type === 'workplace' ? { workplace_id: context.value.workplace_id } : {})
+    })
+    if (no === findingsRequest) openFindings.value = result.open
+  } catch { if (no === findingsRequest) openFindings.value = null }
+}
+
+// Satırdaki "Diğer işlemler" menüsü: düzenle, rapor bekleniyor, pasife al, sil. PrimeVue menüsü uygulamanın açık / koyu temasıyla.
 const MENU_VARS = '--p-menu-background:var(--admin-surface);--p-menu-border-color:var(--admin-border);--p-menu-color:var(--admin-text);--p-menu-item-color:var(--admin-text);--p-menu-item-icon-color:var(--admin-muted);--p-menu-item-focus-background:var(--admin-hover);--p-menu-item-focus-color:var(--admin-heading);--p-menu-item-icon-focus-color:var(--admin-heading)'
+// "Sil" satırı kırmızı (menü body'de; değişkenler yalnız o satıra)
+const MENU_DANGER = '--p-menu-item-color:var(--admin-danger-text);--p-menu-item-icon-color:var(--admin-danger-text);--p-menu-item-focus-color:var(--admin-danger-text);--p-menu-item-icon-focus-color:var(--admin-danger-text)'
 const rowMenu = ref<any>(null)
 const rowMenuItems = ref<any[]>([])
 const openRowMenu = (event: Event, item: any) => {
-  rowMenuItems.value = [{ label: 'Rapor bekleniyor olarak işaretle', icon: 'pi pi-hourglass', command: () => { pendingItem.value = item } }]
+  rowMenuItems.value = [
+    // Düzenleme ekipmanın profil sayfasındaki "Bilgileri düzenle" penceresinde: profil o pencere açık gelir.
+    { label: 'Düzenle', icon: 'pi pi-pencil', command: () => navigateTo({ path: `/expert/equipment/${item.id}`, query: { duzenle: '1' } }) },
+    // Pasif ve tesisata bağlı ekipmanda yok (tesisatta tek kayıt, ekipman bazında rapor bekleniyor yapılmaz)
+    ...(item.is_active && !item.installation ? [{ label: 'Rapor bekleniyor olarak işaretle', icon: 'pi pi-hourglass', command: () => { pendingItem.value = item } }] : []),
+    ...(item.is_active ? [{ label: 'Pasife al', icon: 'pi pi-ban', command: () => { deactivateIds.value = [item.id] } }] : []),
+    { label: 'Sil', icon: 'pi pi-trash', style: MENU_DANGER, command: () => bulkDelete([item.id], 'Bu ekipman, fotoğrafı ve tüm kontrol kayıtları silinsin mi?') }
+  ]
   rowMenu.value?.toggle(event)
 }
 
@@ -465,12 +531,13 @@ watch(filtered, items => {
   if (selected.value.some(id => !visible.has(id))) selected.value = selected.value.filter(id => visible.has(id))
 })
 const bulkDeleting = ref(false)
-const bulkDelete = async () => {
-  if (!confirm(`${selected.value.length} ekipman, fotoğrafları ve tüm kontrol kayıtlarıyla birlikte silinsin mi?`)) return
+// Seçilenler (toplu çubuk) ya da satırın ⋯ menüsündeki "Sil" (tek ekipman, aynı uç).
+const bulkDelete = async (ids: number[] = selected.value, question = `${ids.length} ekipman, fotoğrafları ve tüm kontrol kayıtlarıyla birlikte silinsin mi?`) => {
+  if (!confirm(question)) return
   bulkDeleting.value = true
   try {
-    await post('/pk-equipment/bulk-delete', { ids: selected.value })
-    selected.value = []
+    await post('/pk-equipment/bulk-delete', { ids })
+    selected.value = selected.value.filter(id => !ids.includes(id))
     await loadEquipment()
   } catch (e: any) {
     alert(errorMessage(e, 'Ekipmanlar silinemedi.'))
@@ -606,6 +673,8 @@ const daysKey = (days: number | null) => days === null || days === undefined ? '
 const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR').format(new Date(value)) : '—'
 
 const loadEquipment = async () => {
+  // Açık bulgu sayısı ayrı istek: hata verirse kart "—" gösterir, liste etkilenmez.
+  loadFindingCount()
   if (!context.value) { equipment.value = []; return }
   // Liste zaten varsa (detaydan dönüş) eski liste görünür kalır, arkada tazelenir.
   loading.value = !equipment.value.length
@@ -699,12 +768,12 @@ const saveEquipment = async () => {
   } finally { saving.value = false }
 }
 
-// Seçili kategori boşaldıysa (ilk açılış, context değişimi) ekipmanı olan ilk kategori seçilir.
+// Seçili kategoride ekipman kalmadıysa (context değişimi) Tümü sekmesine dönülür; kategori seçilmemişse Tümü (varsayılan).
 // Liste yüklenirken (kategori yok) seçim korunur: adres satırından gelen kategori ve tür kaybolmasın.
 watch(visibleCategories, categories => {
   if (!categories.length) return
-  if (!categories.some(c => c.slug === categoryFilter.value)) {
-    categoryFilter.value = categories[0]?.slug || null
+  if (categoryFilter.value && !categories.some(c => c.slug === categoryFilter.value)) {
+    categoryFilter.value = null
     typeFilter.value = null
   }
 })
@@ -744,16 +813,38 @@ onActivated(() => {
 </script>
 
 <style scoped>
-.equipment-page { margin: 0 auto; display: grid; gap: 24px; }
-/* Üst sıra: başlık + öne çıkan ekipman, sayı kartları + kontrol kapsamı */
+.equipment-page { margin: 0 auto; display: grid; gap: 20px; }
+/* Başlık: ad + kapsam solda, düğmeler sağda (dar ekranda alta iner) */
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.head-title{min-width:0}
+.head-actions{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px}
+.head-actions .primary-button,.head-actions .outline-button{min-height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}
+.head-actions .primary-button{box-shadow:none}
+.head-actions .outline-button{border-color:var(--admin-border);color:var(--admin-text)}.head-actions .outline-button i{color:inherit}
+/* Sade sayı kartları: gri etiket / kalın sayı / gri alt satır + sağ üstte tek ikon */
+.stat-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;font:inherit;text-align:left;color:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.stat:hover{box-shadow:0 4px 14px -6px rgba(var(--pk-shadow-rgb),.5)}.stat.active{border-color:var(--pk-accent)}
+.stat-text{flex:1;min-width:0;display:grid}
+.stat-text small{color:var(--admin-muted);font-size:13px}
+.stat-text strong{margin:2px 0 1px;color:var(--admin-heading);font-size:26px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
+.stat-text strong.bad{color:var(--admin-danger-text)}.stat-text strong.warn{color:var(--admin-warning-text)}
+.stat-text span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--admin-muted);font-size:12.5px}
+.stat-icon{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--admin-chip);color:var(--admin-text);font-size:18px}
+/* Lokasyon seçilmedi */
+.info-screen{width:100%;max-width:760px;margin:0 auto;padding:40px;text-align:center}
+.info-icon{width:56px;height:56px;display:grid;place-items:center;margin:0 auto 14px;border-radius:16px;background:var(--admin-accent-soft);color:var(--admin-accent-text);font-size:22px}
+.info-screen h2{font-size:20px;font-weight:700}.info-screen p{margin:8px 0 0;color:var(--admin-muted);font-size:14px}
+/* Eski üst sıra (gizli, SHOW_LEGACY_TOP): öne çıkan ekipman, sayı kartları + kontrol kapsamı */
 .top{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:24px;align-items:stretch}
 .top-left{display:flex;flex-direction:column;min-width:0}.top-left>.featured{flex:1}
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--admin-muted);font-size:13px}
 .crumb a{color:var(--admin-muted)}.crumb a:hover{color:var(--admin-heading)}
 .crumb strong{color:var(--admin-heading);font-weight:600}.crumb .pi-angle-right{font-size:11px}
-h1{margin:0;color:var(--admin-heading);font-size: 24px;font-weight: 700;line-height:1.15;letter-spacing: 0}.lead{margin:7px 0 0;color:var(--admin-muted);font-size:15px}
+h1{margin:0;color:var(--admin-heading);font-size: 24px;font-weight: 700;line-height:1.2;letter-spacing:-.02em}.lead{margin:3px 0 0;color:var(--admin-muted);font-size:14px}
 h2{margin:0;color:var(--admin-heading);font-size:18px}h3{margin:22px 0 10px;color:var(--admin-heading);font-size:13px}h3 small{font-weight:400;color:var(--admin-muted)}
-.card{background:var(--admin-card);border:0;border-radius:var(--pk-radius);box-shadow:var(--pk-card-shadow);min-width:0}
+/* Kart: zemin rengi, ince çizgi, hafif gölge (koyu temada değişkenlerle) */
+.card{background:var(--admin-card);border:1px solid var(--admin-border);border-radius:var(--pk-radius);box-shadow:0 1px 2px rgba(var(--pk-shadow-rgb),.12),0 1px 3px rgba(var(--pk-shadow-rgb),.1);min-width:0}
 .featured{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding:24px}
 .featured-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .featured-head h2{font-size:22px;font-weight:700;overflow-wrap:anywhere}
@@ -791,34 +882,41 @@ h2{margin:0;color:var(--admin-heading);font-size:18px}h3{margin:22px 0 10px;colo
 .empty-state{display:flex;flex-direction:column;align-items:center;gap:7px;padding:70px 20px;text-align:center;color:var(--admin-muted)}.empty-state i{font-size:28px}.empty-state strong{color:var(--admin-heading)}
 /* Liste kartı: sekmeler, süzgeçler, tablo */
 .list-card{overflow:hidden}
-.tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 24px 0;border-bottom:1px solid rgba(145,158,171,.2)}
-.tabs button{display:inline-flex;align-items:center;gap:9px;padding:14px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--admin-heading);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.tabs button i{color:var(--admin-muted);font-size:16px}
-.tabs button:hover{color:var(--admin-accent-text)}.tabs button.active{color:var(--admin-accent-text);border-bottom-color:var(--pk-yellow);font-weight:700}.tabs button.active i{color:var(--admin-accent-text)}
-.tabs button.active .count{background:var(--admin-accent-soft);color:var(--admin-accent-text)}
+/* Kategori sekmeleri: düz yazı + gri sayı; seçili sekmede alt çizgi vurgu renginde */
+.tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px;border-bottom:1px solid var(--admin-border)}
+.tabs button{display:inline-flex;align-items:center;gap:7px;height:46px;padding:0 10px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--admin-muted);font:inherit;font-size:13.5px;font-weight:500;white-space:nowrap;cursor:pointer}
+.tabs button:hover{color:var(--admin-heading)}.tabs button.active{color:var(--admin-heading);font-weight:600;border-bottom-color:var(--pk-accent)}
+.tabs .count{min-width:0;padding:0;background:none;color:var(--admin-muted);font-size:12px;font-weight:600}
+.tabs button.active .count{color:var(--admin-accent-text)}
 .count{min-width:20px;padding:1px 8px;border-radius:999px;background:var(--admin-chip);color:var(--admin-muted);font-size:12px;font-weight:700}
-.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:20px 24px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px}
 .toolbar-spacer{flex:1}
 .pill-select{position:relative;display:inline-flex;align-items:center}
-.pill-select select{max-width:220px;height:42px;padding:0 40px 0 16px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-card);color:var(--admin-heading);font:inherit;font-size:14px;font-weight:700;appearance:none;cursor:pointer;outline:0;text-overflow:ellipsis}
+.pill-select select{max-width:220px;height:36px;padding:0 32px 0 12px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);color:var(--admin-text);font:inherit;font-size:13.5px;font-weight:500;appearance:none;cursor:pointer;outline:0;text-overflow:ellipsis}
 .pill-select select:focus{border-color:var(--pk-accent);box-shadow:0 0 0 3px var(--pk-focus-ring)}
-.pill-select > .pi{position:absolute;right:15px;color:var(--admin-heading);font-size:12px;pointer-events:none}
-.search-box{height:42px;width:300px;display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-card);color:var(--admin-muted)}.search-box input{width:100%;border:0;outline:0;background:transparent;color:var(--admin-heading);font:inherit;font-size:14px}
+.pill-select > .pi{position:absolute;right:10px;color:var(--admin-muted);font-size:15px;pointer-events:none}
+.search-box{height:36px;width:270px;max-width:100%;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);color:var(--admin-muted);font-size:16px}.search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--admin-heading);font:inherit;font-size:13.5px}
 .search-box:focus-within{border-color:var(--pk-accent);box-shadow:0 0 0 3px var(--pk-focus-ring)}
-.inner{padding:0 24px 24px}
+.inner{padding:0 16px 16px}
 .table-wrap{overflow:auto}
-table{width:100%;border-collapse:collapse}th,td{padding:14px 16px;text-align:left;border-bottom:1px solid rgba(145,158,171,.2);font-size:14px;color:var(--admin-text);vertical-align:middle}
-th{font-size:13px;font-weight:600;color:var(--admin-muted);background:rgba(145,158,171,.08);white-space:nowrap}
-thead th{border-bottom:0}th:first-child,td:first-child{padding-left:24px}th:last-child,td:last-child{padding-right:24px}
+/* Tablo: sabit düzen (sığmayan yazı … ile kısalır); Ekipman ve Konum kalan genişliği paylaşır */
+table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--admin-row-border);font-size:14px;color:var(--admin-text);vertical-align:middle;overflow:hidden}
+th{padding-top:10px;padding-bottom:10px;font-size:12px;font-weight:600;color:var(--admin-muted);background:var(--admin-soft);white-space:nowrap;text-overflow:ellipsis}
+thead th{border-bottom:1px solid var(--admin-border)}th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+tbody tr:last-child td{border-bottom:0}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--admin-hover)}tbody tr.selected{background:var(--admin-accent-soft)}
-.no-col{width:1%;white-space:nowrap;color:var(--admin-heading);font-size:15px}
+.no-col{width:96px;white-space:nowrap;text-overflow:ellipsis;color:var(--admin-heading)}.no-col strong{font-weight:700}
 .check-col{width:44px;padding-right:0;cursor:default}.check-col input{width:17px;height:17px;accent-color:var(--pk-accent);cursor:pointer;vertical-align:middle}
-.actions-col{width:1%;cursor:default;text-align:center}.row-actions{display:flex;justify-content:flex-end;gap:8px}
-.icon-button{width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;border-radius:10px;background:var(--admin-accent-soft);color:var(--admin-accent-text);cursor:pointer;text-decoration:none}.icon-button:hover{border-color:var(--pk-accent)}.icon-button i{font-size:15px}
-.icon-button.more{background:transparent}.icon-button.more:hover{background:var(--admin-accent-soft)}
+/* Genişlikler dolgu dahil (border-box): tarih 10 karakter, "Rapor bekleniyor" hapı, 3 ikon sığar */
+.date-col{width:110px;white-space:nowrap}.next-col{width:124px;white-space:nowrap}.status-col{width:160px}
+.next-col.due-overdue{color:var(--admin-danger-text)}
+.due-text{display:block;margin-top:1px;font-size:12px;font-weight:600}.due-soon .due-text{color:var(--admin-warning-text)}
+.actions-col{width:132px;cursor:default;text-align:right}.row-actions{display:flex;justify-content:flex-end;gap:2px}
+.icon-button{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--admin-text);cursor:pointer;text-decoration:none}.icon-button:hover{background:var(--admin-chip);color:var(--admin-heading)}.icon-button i{font-size:16px}
+.icon-gap{width:32px;flex:none}
 .bulk-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--admin-soft);border-bottom:1px solid var(--admin-border);font-size:12px}.bulk-bar strong{color:var(--admin-heading)}
 .link-button{border:0;background:none;color:var(--admin-link);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.sub-tabs{display:flex;gap:4px;margin:0 24px 12px}
+.sub-tabs{display:flex;gap:4px;margin:0 16px 12px}
 .sub-tabs button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-input);color:var(--admin-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .sub-tabs button:hover{color:var(--admin-heading)}.sub-tabs button.active{border-color:var(--pk-accent);background:var(--admin-accent-soft);color:var(--admin-heading)}
 .sub-tabs .count.warn{background:var(--admin-warning-bg);color:var(--admin-warning-text)}
@@ -830,9 +928,13 @@ tbody tr.passive td:not(.check-col):not(.actions-col){opacity:.6}
 .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid var(--admin-border);background:var(--admin-soft);color:var(--admin-text);font-size:10px;font-weight:700;vertical-align:middle}
 .type-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:nowrap}.type-cell > span:first-child{color:var(--admin-heading);font-weight:600}
 .type-cell .tag{margin-left:0}
-.name-cell{display:flex;flex-direction:column;gap:3px}.name-cell strong{color:var(--admin-heading);font-size:13px}.name-cell small{color:var(--admin-muted);font-size:11px}
+.name-cell{display:flex;flex-direction:column;gap:1px;min-width:0}
+.name-cell strong,.name-cell span,.name-cell small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name-cell strong{color:var(--admin-heading);font-size:14px;font-weight:600}.name-cell span{color:var(--admin-heading);font-weight:500}.name-cell small{color:var(--admin-muted);font-size:12.5px}
 .days{font-weight:700;white-space:nowrap}.days.overdue{color:var(--admin-danger-text)}.days.soon{color:var(--admin-warning-text)}.days.ok{color:var(--admin-text)}
-.status-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap}
+/* Durum: noktalı hap */
+.status-badge{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.status-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
 .findings-info{position:relative;display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--admin-danger-text);font-size:11px;font-weight:700;white-space:nowrap;cursor:help;outline:none}
 .findings-info .pi{font-size:12px}
 .type-findings{margin:0 0 14px;padding:12px 14px;border:1px solid var(--admin-border);border-left:3px solid var(--admin-danger-text);border-radius:10px}
@@ -841,9 +943,9 @@ tbody tr.passive td:not(.check-col):not(.actions-col){opacity:.6}
 .type-findings li{display:flex;gap:10px;font-size:12px;line-height:1.45}.type-findings li a{min-width:70px;color:var(--admin-heading);text-decoration:none}.type-findings li a:hover{text-decoration:underline}
 .status-badge.uygun{background:var(--admin-success-bg);color:var(--admin-success-text)}.status-badge.uygun_degil{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
 .status-badge.rapor_bekleniyor{background:var(--admin-warning-bg);color:var(--admin-warning-text)}.status-badge.rapor_yok,.status-badge.belirtilmemis{background:var(--admin-chip);color:var(--admin-muted)}
-.state{padding:60px 20px;text-align:center;color:var(--admin-muted)}.table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 24px;color:var(--admin-muted);font-size:12px}
-.pager{display:flex;align-items:center;gap:10px}.pager span{color:var(--admin-muted);font-size:12px;font-weight:700}
-.pager button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-card);color:var(--admin-heading);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.state{padding:60px 20px;text-align:center;color:var(--admin-muted)}.table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--admin-row-border);color:var(--admin-muted);font-size:13px}
+.pager{display:flex;align-items:center;gap:10px}.pager span{color:var(--admin-muted);font-size:13px}
+.pager button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid var(--admin-border);border-radius:8px;background:var(--admin-card);color:var(--admin-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .pager button:disabled{opacity:.45;cursor:not-allowed}
 .error-text{color:var(--admin-danger-text);font-size:12px}.muted{color:var(--admin-muted);font-size:12px}.hint{margin:6px 0 10px;color:var(--admin-muted);font-size:12px}
 .modal-backdrop{position:fixed;inset:0;z-index:100;background:var(--admin-overlay)}
@@ -859,7 +961,7 @@ label > span{color:var(--admin-danger-text)}label small{font-weight:400;color:va
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 /* Dar ekranda sayı kartları öne çıkan ekipmanın altına iner */
 @media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:800px){.featured{margin-top:6px}h1{font-size: 22px}.form-grid{grid-template-columns:1fr}.search-box{width:100%}.toolbar-spacer{display:none}.coverage-row{grid-template-columns:110px minmax(0,1fr) 30px}}
+@media(max-width:800px){.stat-cards{grid-template-columns:minmax(0,1fr)}.featured{margin-top:6px}h1{font-size: 22px}.form-grid{grid-template-columns:1fr}.search-box{width:100%}.toolbar-spacer{display:none}.coverage-row{grid-template-columns:110px minmax(0,1fr) 30px}}
 </style>
 
 <style>

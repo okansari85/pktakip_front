@@ -79,3 +79,13 @@
 
 @media(max-width:900px){.rd-grid,.rd-foot{grid-template-columns:1fr}}
 @media(max-width:640px){.modal-backdrop{padding:10px}.modal-card{padding:16px}.row{grid-template-columns:1fr;gap:6px}.row.top > span:first-child{padding-top:0}.ai-box{flex-wrap:wrap}}
+
+/* Rapor yükle sayfası (embedded): pencere kabuğu, başlık ve kaynak önizleme yok; kartlar sayfanın sütununda alt alta.
+   Bu sınıflar yalnızca embedded'da var; pencere görünümü değişmez. */
+.rd-embed,.rd-embed-card{min-width:0}
+.rd-embed .rd-grid{grid-template-columns:minmax(0,1fr)}
+.rd-embed .rd-grid,.rd-embed .rd-left,.rd-embed .rd-right,.rd-embed .rd-stack{gap:16px}
+.rd-embed .rd-stack,.rd-embed .rd-foot{margin-top:16px}
+.rd-embed .rd-foot{grid-template-columns:minmax(0,1fr) auto}
+.rd-embed .done-chip{margin-left:0}
+@media(max-width:640px){.rd-embed .rd-foot{grid-template-columns:1fr}}

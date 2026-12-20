@@ -48,11 +48,11 @@ onMounted(() => {
 
 <style scoped>
 .admin-topbar { min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; background: var(--admin-surface); border-bottom: 1px solid var(--admin-border); }
-.topbar-eyebrow { display: block; margin-bottom: 2px; color: var(--pk-yellow-dark); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.topbar-eyebrow { display: block; margin-bottom: 2px; color: var(--admin-accent-text); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
 .admin-topbar strong { color: var(--admin-heading); font-size: 15px; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
 .theme-toggle { width: 38px; height: 38px; border: 1px solid var(--admin-border); border-radius: 9px; background: var(--admin-card); color: var(--admin-muted); cursor: pointer; }
-.theme-toggle:hover { color: var(--pk-yellow-dark); border-color: var(--pk-yellow); }
+.theme-toggle:hover { color: var(--admin-accent-text); border-color: var(--pk-yellow); }
 .user-chip { display: flex; align-items: center; gap: 9px; }
 .avatar { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--pk-text); color: #fff; font-size: 12px; font-weight: 800; }
 .user-chip strong { display: block; font-size: 12px; }

@@ -2,17 +2,12 @@
   <!-- Lokasyon / il değişince her kart kendi içinde yükleniyor gösterir (eski değer soluk, ortada dönen gösterge) -->
   <div class="expert-dashboard" :class="{ reloading: (loading || cityLoading) && !!data, fit: showSummary }">
     <div class="page-head">
+      <!-- Sarı-beyaz tasarım: sayfa yolu ve kapsam rozeti yok; alt satır üstteki seçicinin kapsamı, sağda Rapor yükle -->
       <div>
-        <!-- Ana Sayfa yalnız bireysel uzmanda var; diğer hesaplarda sayfa yolu Genel Bakış'ta başlar -->
-        <nav class="crumb" aria-label="Sayfa yolu">
-          <PkIcon class="pi pi-home" aria-hidden="true" />
-          <template v-if="individual"><NuxtLink to="/expert/anasayfa">Ana Sayfa</NuxtLink><PkIcon class="pi pi-angle-right" aria-hidden="true" /></template>
-          <strong>Genel Bakış</strong>
-        </nav>
         <h1>Genel bakış</h1>
-        <p>Kontrol portföyünüzün güncel durumu</p>
+        <p>{{ groups.length ? scopeLabel : 'Kontrol portföyünüzün güncel durumu' }}</p>
       </div>
-      <span v-if="data && groups.length" class="scope-pill"><PkIcon class="pi pi-building" /> {{ scopePill }}</span>
+      <NuxtLink v-if="groups.length" to="/expert/rapor-yukle" class="gb-upload"><PkIcon class="pi pi-file-arrow-up" /> Rapor yükle</NuxtLink>
       <div v-if="SHOW_DETAIL_TABLES && individual" class="view-switch" role="group" aria-label="Görünüm">
         <button type="button" :class="{ on: view === 'ozet' }" :aria-pressed="view === 'ozet'" @click="view = 'ozet'"><PkIcon class="pi pi-th-large" /> Özet</button>
         <button type="button" :class="{ on: view === 'detay' }" :aria-pressed="view === 'detay'" @click="view = 'detay'"><PkIcon class="pi pi-table" /> Detaylı Tablolar</button>
@@ -64,53 +59,92 @@
     <div v-else-if="error" class="card state error-text">{{ error }}</div>
     <div v-else-if="!groups.length" class="card state">{{ multiUser ? 'Henüz size atanmış bir işyeri yok.' : 'Henüz işyeriniz yok.' }} {{ kamu ? 'Lokasyonlar' : 'Firmalarım' }}'dan {{ multiUser ? 'işyeri' : 'firma' }} ekleyin.</div>
 
-    <!-- Behance CRM tasarımı (bütün hesaplar): üstte halka grafikli kontrol durumu kartları + en yakın kontrol günü,
-         ortada pastel sayı kutuları, altta öncelikli kontroller. Kapsam üstteki lokasyon / firma seçicisinden. -->
+    <!-- Sarı-beyaz tasarım (bütün hesaplar): dört sade sayı kartı (her biri ilgili sayfaya gider), altta öncelikli kontroller ve
+         termini yaklaşan bulgular. Kapsam üstteki lokasyon / firma seçicisinden. -->
     <template v-else-if="data && !detailTables">
-      <div class="gb-rings">
-        <NuxtLink v-for="box in statusBars" :key="box.to" :to="box.to" class="card gb-ring-card">
-          <h3>{{ box.title }}</h3>
-          <div class="gb-ring" role="img" :aria-label="box.parts.map(part => `${part.count} ${part.label}`).join(', ') || 'Kayıt yok'">
-            <Chart type="doughnut" :data="ringData(box)" :options="RING_OPTIONS" class="gb-ring-canvas" />
-            <span class="gb-ring-center"><small>Toplam</small><strong>{{ trNumber(box.total) }}</strong></span>
-          </div>
-          <ul class="gb-ring-legend">
-            <li v-for="part in box.parts" :key="part.key"><i :class="part.key" /><span>{{ part.label }}</span><strong>{{ trNumber(part.count) }}</strong><small>%{{ Math.round(part.share) }}</small></li>
-            <li v-if="!box.parts.length" class="empty">Kayıt yok</li>
-          </ul>
+      <!-- Eski halka grafikli kontrol durumu kartları, Sıradaki kontrol ve Özet pastel kutuları: taslakta yok, gizli (SHOW_RING_SUMMARY) -->
+      <template v-if="SHOW_RING_SUMMARY">
+        <div class="gb-rings">
+          <NuxtLink v-for="box in statusBars" :key="box.to" :to="box.to" class="card gb-ring-card">
+            <h3>{{ box.title }}</h3>
+            <div class="gb-ring" role="img" :aria-label="box.parts.map(part => `${part.count} ${part.label}`).join(', ') || 'Kayıt yok'">
+              <Chart type="doughnut" :data="ringData(box)" :options="RING_OPTIONS" class="gb-ring-canvas" />
+              <span class="gb-ring-center"><small>Toplam</small><strong>{{ trNumber(box.total) }}</strong></span>
+            </div>
+            <ul class="gb-ring-legend">
+              <li v-for="part in box.parts" :key="part.key"><i :class="part.key" /><span>{{ part.label }}</span><strong>{{ trNumber(part.count) }}</strong><small>%{{ Math.round(part.share) }}</small></li>
+              <li v-if="!box.parts.length" class="empty">Kayıt yok</li>
+            </ul>
+          </NuxtLink>
+          <section class="card gb-ring-card gb-next-card">
+            <h3>Sıradaki kontrol</h3>
+            <div class="gb-next">
+              <template v-if="nextDay">
+                <span class="gb-date"><strong>{{ nextDate.day }}</strong><span>{{ nextDate.month }}</span></span>
+                <span class="gb-next-text"><strong>{{ agendaGroupsText(nextDay.entries) }}</strong><small>{{ nextDate.long }}</small></span>
+              </template>
+              <p v-else class="muted gb-empty">Yaklaşan kontrol yok.</p>
+            </div>
+            <NuxtLink to="/expert/calendar" class="gb-go">Takvime git</NuxtLink>
+          </section>
+        </div>
+
+        <h2 class="gb-title">Özet</h2>
+        <div class="gb-tiles">
+          <NuxtLink v-for="kpi in sideKpis" :key="kpi.to" :to="kpi.to" class="gb-tile" :class="kpi.tone">
+            <span class="gb-tile-label">{{ kpi.label }}</span>
+            <strong>{{ kpi.value }}</strong>
+            <span class="gb-tile-icon"><PkIcon :class="kpi.icon" /></span>
+          </NuxtLink>
+        </div>
+
+      </template>
+
+      <div class="gb-cards">
+        <NuxtLink v-for="card in cards" :key="card.key" :to="card.to" class="card gb-card" :class="card.tone">
+          <span class="gb-card-text">
+            <small>{{ card.label }}</small>
+            <b>{{ card.value }}</b>
+            <span>{{ card.hint }}</span>
+          </span>
+          <span class="gb-card-icon"><PkIcon :class="card.icon" /></span>
         </NuxtLink>
-        <section class="card gb-ring-card gb-next-card">
-          <h3>Sıradaki kontrol</h3>
-          <div class="gb-next">
-            <template v-if="nextDay">
-              <span class="gb-date"><strong>{{ nextDate.day }}</strong><span>{{ nextDate.month }}</span></span>
-              <span class="gb-next-text"><strong>{{ agendaGroupsText(nextDay.entries) }}</strong><small>{{ nextDate.long }}</small></span>
-            </template>
-            <p v-else class="muted gb-empty">Yaklaşan kontrol yok.</p>
+      </div>
+
+      <div class="gb-grid">
+        <!-- Satıra tıklayınca o günün penceresi açılır (takvimdeki gibi) -->
+        <section class="card gb-panel">
+          <header class="gb-panel-head">
+            <h3>Öncelikli kontroller</h3>
+            <small>Süresi geçen ve 30 gün içinde dolanlar</small>
+            <NuxtLink to="/expert/calendar" class="gb-more">Takvimde gör <PkIcon class="pi pi-arrow-right" /></NuxtLink>
+          </header>
+          <p v-if="!priorityRows.length" class="muted gb-empty">Gecikmiş ya da 30 gün içinde dolan kontrol yok.</p>
+          <div v-else class="gb-list">
+            <button v-for="row in priorityRows" :key="row.key" type="button" class="gb-row" @click="priorityDate = row.date">
+              <span class="gb-row-icon"><PkIcon :class="row.kind === 'installation' ? 'pi pi-sitemap' : 'pi pi-box'" /></span>
+              <span class="gb-row-name"><b :title="row.name">{{ row.name }}</b><small v-if="row.meta" :title="row.meta">{{ row.meta }}</small></span>
+              <span class="gb-row-date">{{ findingDay(row.date) }}</span>
+              <span class="gb-pill" :class="row.days_left < 0 ? 'bad' : 'warn'">{{ row.when }}</span>
+            </button>
           </div>
-          <NuxtLink to="/expert/calendar" class="gb-go">Takvime git</NuxtLink>
+        </section>
+        <!-- Kapanmamış bulgular, termini en yakın olan önce (Bulgu Takip sıralaması); satır bulgunun detayını açar -->
+        <section class="card gb-panel">
+          <header class="gb-panel-head">
+            <h3>Termini yaklaşan bulgular</h3>
+            <NuxtLink to="/expert/bulgu-takip" class="gb-more">Tümü <PkIcon class="pi pi-arrow-right" /></NuxtLink>
+          </header>
+          <p v-if="!dueFindings.length" class="muted gb-empty">Açık bulgu yok.</p>
+          <div v-else class="gb-list">
+            <NuxtLink v-for="item in dueFindings" :key="item.id" :to="`/expert/bulgu-takip?bulgu=${item.id}`" class="gb-row no-icon">
+              <span class="gb-row-name"><b :title="item.text">{{ item.text }}</b><small :title="findingMeta(item)">{{ findingMeta(item) }}</small></span>
+              <span class="gb-row-date">{{ item.due_date ? findingDay(item.due_date) : 'Termin yok' }}</span>
+              <span class="gb-pill" :class="findingTone(item)">{{ findingWhen(item) }}</span>
+            </NuxtLink>
+          </div>
         </section>
       </div>
-
-      <h2 class="gb-title">Özet</h2>
-      <div class="gb-tiles">
-        <NuxtLink v-for="kpi in sideKpis" :key="kpi.to" :to="kpi.to" class="gb-tile" :class="kpi.tone">
-          <span class="gb-tile-label">{{ kpi.label }}</span>
-          <strong>{{ kpi.value }}</strong>
-          <span class="gb-tile-icon"><PkIcon :class="kpi.icon" /></span>
-        </NuxtLink>
-      </div>
-
-      <section class="card gb-panel">
-        <header class="gb-panel-head"><h3>Öncelikli kontroller</h3><small>Süresi geçen ve 30 gün içinde dolan kontroller</small></header>
-        <p v-if="!priorityRows.length" class="muted gb-empty">Gecikmiş ya da 30 gün içinde dolan kontrol yok.</p>
-        <div v-for="row in priorityRows" :key="row.key" class="gb-row">
-          <span class="gb-row-icon"><PkIcon :class="row.kind === 'installation' ? 'pi pi-sitemap' : 'pi pi-box'" /></span>
-          <span class="gb-row-name"><strong>{{ row.name }}</strong><small v-if="row.meta">{{ row.meta }}</small></span>
-          <span class="gb-pill" :class="row.days_left < 0 ? 'bad' : 'warn'">{{ row.when }}</span>
-          <button type="button" class="gb-inspect" @click="priorityDate = row.date">İncele</button>
-        </div>
-      </section>
       <ExpertControlDayModal v-if="priorityDate" :date="priorityDate" :entries="entriesOnDate(priorityDate)" :query="viewQuery" @close="priorityDate = null" />
     </template>
 
@@ -328,6 +362,8 @@ const SHOW_LEGACY_SUMMARY = false
 // Özet / Detaylı Tablolar düğmesi ve sekmeler (Lokasyonlar, Genel durum, Tesisatlar ve formlar, Uzmanlar, Ceza):
 // OSGB / kurumsal / kamuda sayfanın eski hâli; bireysel uzmanda Detaylı Tablolar.
 const SHOW_DETAIL_TABLES = false
+// Halka grafikli kontrol durumu kartları, Sıradaki kontrol ve Özet pastel kutuları (sarı-beyaz tasarımda yerine dört sade kart).
+const SHOW_RING_SUMMARY = false
 
 const INSTALLATION_STATUS: Record<string, string> = { uygun: 'Uygun', uygun_degil: 'Uygun değil', rapor_bekleniyor: 'Rapor bekleniyor', rapor_yok: 'Kontrol yok' }
 
@@ -552,18 +588,45 @@ const trNumber = (value: number) => new Intl.NumberFormat('tr-TR').format(value)
 // --- Katalog yerleşimi (bütün hesaplar) ---
 // Sağ üstteki kapsam: firma (kurumsal / kamuda yok) ve lokasyon sayısı.
 const scopePill = computed(() => [!corporate.value && `${trNumber(scopeCounts.value.customers)} firma`, `${trNumber(data.value?.locations?.length || 0)} lokasyon`].filter(Boolean).join(' · '))
-// Açık bulgu: menü rozetiyle aynı sayım (kapanmamış), sayfanın kapsamındaki lokasyonlarda.
+// Açık bulgu kartı ve "Termini yaklaşan bulgular": sayfanın kapsamındaki (lokasyon / firma) bulgular, tek istekle (ilk 5 kayıt +
+// durum sayıları). Açık bulgu = kapanmamış (Açık + Devam ediyor + Tekrar kontrol bekliyor), menü rozetiyle aynı anlam.
 const openFindings = ref<number | null>(null)
+const overdueFindings = ref(0)
+const dueFindings = ref<any[]>([])
 let findingsRequest = 0
-watch(() => JSON.stringify(viewQuery.value['location_ids[]'] || []), async (key) => {
-  const ids: number[] = JSON.parse(key)
+watch(() => JSON.stringify(viewQuery.value), async (key) => {
+  const scope = JSON.parse(key)
   const no = ++findingsRequest
-  if (!ids.length) { openFindings.value = null; return }
+  const clear = () => { openFindings.value = null; overdueFindings.value = 0; dueFindings.value = [] }
+  if (!(scope['location_ids[]'] || []).length) { clear(); return }
   try {
-    const result = await get<{ open: number }>('/pk-findings/count', { 'location_ids[]': ids })
-    if (no === findingsRequest) openFindings.value = result.open
-  } catch { if (no === findingsRequest) openFindings.value = null }
+    const result = await get<any>('/pk-findings', { ...scope, per_page: 5 })
+    if (no !== findingsRequest) return
+    const counts = result.counts || {}
+    openFindings.value = (counts.acik || 0) + (counts.devam || 0) + (counts.tekrar_kontrol || 0)
+    overdueFindings.value = counts.suresi_gecen || 0
+    dueFindings.value = (result.data || []).filter((item: any) => item.status !== 'kapandi')
+  } catch { if (no === findingsRequest) clear() }
 }, { immediate: true })
+const findingMeta = (item: any) => [item.subject?.name, item.responsible?.name || 'sorumlu atanmadı'].filter(Boolean).join(' · ')
+// Termin geçtiyse kırmızı, 10 gün içindeyse turuncu (Bulgu Takip'teki kural), daha uzaksa gri; termin yoksa bulgunun durumu.
+const findingTone = (item: any) => item.days_left === null || item.days_left === undefined
+  ? FINDING_STATUS[item.status]?.tone || 'bad'
+  : item.days_left < 0 ? 'bad' : item.days_left <= 10 ? 'warn' : 'muted'
+const findingWhen = (item: any) => item.days_left === null || item.days_left === undefined
+  ? FINDING_STATUS[item.status]?.label || 'Açık'
+  : item.days_left < 0 ? `${trNumber(-item.days_left)} gün geçti` : item.days_left === 0 ? 'Bugün' : item.days_left <= 10 ? `${item.days_left} gün kaldı` : `${item.days_left} gün`
+// Dört sade kart: süresi geçen ve 30 gün içinde dolacak kontroller (ekipman + tesisat), açık bulgu, son kontrolü uygun olmayanlar.
+const overdueControls = computed(() => statusBars.value.reduce((sum, box) => sum + (box.parts.find(part => part.key === 'overdue')?.count || 0), 0))
+const soonControls = computed(() => (data.value?.timing?.d30 || 0)
+  + (data.value?.installations || []).filter((item: any) => item.days_left !== null && item.days_left !== undefined && item.days_left >= 0 && item.days_left <= 30).length)
+const nonconformingTotal = computed(() => (data.value?.totals?.nonconforming || 0) + (data.value?.installations || []).filter((item: any) => item.status === 'uygun_degil').length)
+const cards = computed(() => [
+  { key: 'overdue', to: '/expert/calendar', label: 'Süresi geçen kontrol', value: trNumber(overdueControls.value), hint: 'Kontrol takviminde aç', icon: 'pi pi-clock', tone: 'bad' },
+  { key: 'soon', to: '/expert/calendar', label: '30 gün içinde dolacak', value: trNumber(soonControls.value), hint: soonControls.value && nextDay.value ? `En yakını ${findingDay(nextDay.value.date)}` : 'Kontrol takviminde aç', icon: 'pi pi-calendar-clock', tone: 'warn' },
+  { key: 'findings', to: '/expert/bulgu-takip', label: 'Açık bulgu', value: openFindings.value === null ? '—' : trNumber(openFindings.value), hint: overdueFindings.value ? `${trNumber(overdueFindings.value)} bulgunun termini geçti` : 'Termini geçen bulgu yok', icon: 'pi pi-list-check', tone: '' },
+  { key: 'nonconforming', to: '/expert/equipment?status=uygun_degil', label: 'Son kontrolü uygun değil', value: trNumber(nonconformingTotal.value), hint: 'Ekipman ve tesisat', icon: 'pi pi-shield', tone: '' }
+])
 const sideKpis = computed(() => [
   { to: '/expert/equipment', label: 'Ekipman', value: trNumber(data.value?.totals?.equipment || 0), icon: 'pi pi-box', tone: 'violet' },
   { to: '/expert/installations', label: 'Tesisat', value: trNumber(data.value?.installations?.length || 0), icon: 'pi pi-sitemap', tone: 'primary' },
@@ -603,15 +666,15 @@ const statusBars = computed(() => {
     barOf('Tesisatlar', '/expert/installations', 'pi pi-sitemap', data.value?.installations?.length || 0, installation)
   ]
 })
-// Öncelikli kontroller: süresi geçenler (en eski önce), sonra 30 gün içinde dolanlar (en yakın önce); ilk üç kalem.
-// "İncele" o günün penceresini açar (takvimdeki gibi).
+// Öncelikli kontroller: süresi geçenler (en eski önce), sonra 30 gün içinde dolanlar (en yakın önce); ilk beş kalem.
+// Satır o günün penceresini açar (takvimdeki gibi).
 const priorityDate = ref<string | null>(null)
 const priorityRows = computed(() => {
   const many = (data.value?.locations?.length || 0) > 1
   return (data.value?.agenda || []).filter((entry: any) => entry.days_left <= 30)
     .flatMap((entry: any) => (entry.groups || []).map((group: any) => ({ entry, group })))
     .sort((a: any, b: any) => a.entry.days_left - b.entry.days_left)
-    .slice(0, 3)
+    .slice(0, 5)
     .map(({ entry, group }: any) => ({
       key: `${entry.date}|${entry.location_id}|${group.key}`,
       date: entry.date,
@@ -687,7 +750,7 @@ onMounted(async () => {
 .expert-dashboard .page-head h1 { font-size: 24px; font-weight: 700; letter-spacing: 0; }
 .expert-dashboard .page-head p { font-size: 15px; }
 .scope-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; background: var(--admin-card); color: var(--admin-heading); font-size: 13px; font-weight: 600; box-shadow: var(--pk-card-shadow); }
-.scope-pill i { color: var(--pk-yellow-dark); }
+.scope-pill i { color: var(--admin-accent-text); }
 /* Behance CRM tasarımı: halka grafik kartları, pastel sayı kutuları, öncelikli kontroller */
 .gb-rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .card.gb-ring-card { display: flex; flex-direction: column; gap: 18px; padding: 24px; border: 0; border-radius: var(--pk-radius); box-shadow: var(--pk-card-shadow); color: inherit; transition: box-shadow .2s ease; }
@@ -727,19 +790,47 @@ a.gb-ring-card:hover, a.gb-ring-card:focus-visible { box-shadow: 0 0 2px rgba(14
 .gb-tile.warning { background: var(--pk-warning-lighter); color: var(--pk-warning-dark); }
 .gb-tile.error { background: var(--pk-error-lighter); color: var(--pk-error-dark); }
 :global(.dark-theme) .gb-tile { background: var(--admin-card); }
-.card.gb-panel { display: flex; flex-direction: column; padding: 8px 0; border: 0; border-radius: var(--pk-radius); box-shadow: var(--pk-card-shadow); }
-.gb-panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 16px 24px 12px; }
-.gb-panel-head h3 { margin: 0; color: var(--admin-heading); font-size: 17px; font-weight: 700; }
-.gb-panel-head small { color: var(--admin-muted); font-size: 13px; }
-.gb-empty { padding: 12px 24px 18px; }
-.gb-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 24px; }
-.gb-row + .gb-row { border-top: 1px dashed rgba(145, 158, 171, .24); }
-.gb-row-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: rgba(145, 158, 171, .12); color: var(--admin-muted); font-size: 16px; }
+.card.gb-panel { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: var(--pk-radius); box-shadow: var(--pk-card-shadow); }
+.gb-panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 18px 20px 12px; }
+.gb-panel-head h3 { margin: 0; color: var(--admin-heading); font-size: 15px; font-weight: 600; }
+.gb-panel-head small { color: var(--admin-muted); font-size: 12.5px; }
+.gb-empty { padding: 8px 20px 20px; }
+.gb-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gb-row:hover, .gb-row:focus-visible { background: var(--admin-hover); }
+.gb-row.no-icon { grid-template-columns: minmax(0, 1fr) auto auto; }
+.gb-row + .gb-row { border-top: 1px solid var(--admin-row-border); }
+.gb-row-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--admin-chip); color: var(--admin-text); font-size: 16px; }
 .gb-row-name { min-width: 0; display: flex; flex-direction: column; }
-.gb-row-name strong, .gb-row-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-row-name strong, .gb-row-name b, .gb-row-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-row-name b { color: var(--admin-heading); font-weight: 600; }
 .gb-row-name strong { color: var(--admin-heading); font-size: 14px; font-weight: 600; }
-.gb-row-name small { color: var(--admin-muted); font-size: 13px; }
-.gb-pill { padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gb-row-name small { color: var(--admin-muted); font-size: 12.5px; }
+.gb-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.gb-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+.gb-pill.muted { background: var(--admin-chip); color: var(--admin-text); } .gb-pill.muted::before { display: none; }
+.gb-pill.info { background: var(--admin-info-bg); color: var(--admin-info-text); }
+.gb-pill.ok { background: var(--admin-success-bg); color: var(--admin-success-text); }
+.gb-row-date { color: var(--admin-text); font-size: 13px; white-space: nowrap; }
+.gb-list { padding: 0 8px 8px; }
+.gb-more { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--admin-accent-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.gb-more:hover, .gb-more:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+/* Sağ üstteki Rapor yükle (ana düğme) */
+.gb-upload { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--pk-accent); color: var(--pk-on-accent); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 0 rgba(122, 91, 0, .15); }
+.gb-upload:hover, .gb-upload:focus-visible { background: var(--pk-accent-hover); }
+/* Dört sade kart: gri etiket, kalın sayı, gri alt satır; sağda tek simge */
+.gb-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card.gb-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border: 0; border-radius: var(--pk-radius); box-shadow: var(--pk-card-shadow); color: inherit; transition: box-shadow .15s ease; }
+.card.gb-card:hover, .card.gb-card:focus-visible { box-shadow: 0 0 0 1px var(--admin-muted), 0 4px 14px -6px rgba(15, 23, 42, .12); }
+.gb-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gb-card-text small, .gb-card-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--admin-muted); }
+.gb-card-text small { font-size: 13px; }
+.gb-card-text span { font-size: 12.5px; }
+.gb-card-text b { margin: 2px 0 1px; color: var(--admin-heading); font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.gb-card.bad b { color: var(--admin-danger-text); } .gb-card.warn b { color: var(--admin-warning-text); }
+.gb-card-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--admin-chip); color: var(--admin-text); font-size: 17px; }
+.gb-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1250px) { .gb-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .gb-grid { grid-template-columns: minmax(0, 1fr); } }
 .gb-pill.bad { background: var(--admin-danger-bg); color: var(--admin-danger-text); }
 .gb-pill.warn { background: var(--admin-warning-bg); color: var(--admin-warning-text); }
 .gb-inspect { padding: 6px 14px; border: 1px solid rgba(145, 158, 171, .32); border-radius: 8px; background: transparent; color: var(--admin-heading); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -749,8 +840,10 @@ a.gb-ring-card:hover, a.gb-ring-card:focus-visible { box-shadow: 0 0 2px rgba(14
 @media (max-width: 800px) {
   .expert-dashboard .page-head h1 { font-size: 26px; }
   .gb-tiles { grid-template-columns: minmax(0, 1fr); }
-  .gb-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 12px 16px; }
-  .gb-inspect { grid-column: 2 / -1; justify-self: start; }
+  .gb-cards { grid-template-columns: minmax(0, 1fr); }
+  .gb-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; }
+  .gb-row.no-icon { grid-template-columns: minmax(0, 1fr) auto; }
+  .gb-row-date { display: none; }
 }
 .map-slot { flex: 1; min-height: 0; display: flex; }
 .map-slot > * { flex: 1; min-width: 0; }
@@ -780,7 +873,7 @@ a.gb-ring-card:hover, a.gb-ring-card:focus-visible { box-shadow: 0 0 2px rgba(14
 @media (max-width: 520px) { .top-kpis { grid-template-columns: minmax(0, 1fr); } }
 .expert-dashboard{margin:0 auto;display:grid;gap:16px}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:4px}
-.eyebrow{display:block;margin-bottom:7px;color:var(--pk-yellow-dark);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.eyebrow{display:block;margin-bottom:7px;color:var(--admin-accent-text);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .page-head h1{margin:0;color:var(--admin-heading);font-size: 22px;line-height:1.15;letter-spacing: 0}.page-head p{margin:7px 0 0;color:var(--admin-muted);font-size:13px}
 .card{background:var(--admin-card);border:1px solid var(--admin-border);border-radius:12px;min-width:0}
 .state{display:flex;align-items:center;justify-content:center;gap:8px;padding:60px 20px;color:var(--admin-muted);font-size:13px}

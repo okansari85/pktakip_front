@@ -1,7 +1,7 @@
 <template>
   <aside class="admin-sidebar" :class="{ collapsed }">
     <div class="sidebar-brand">
-      <span class="brand-icon">✓</span>
+      <span class="brand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg></span>
       <div v-if="!collapsed">
         <strong><span>PK</span>Takip</strong>
         <small>Periyodik Kontrol Takip</small>
@@ -51,6 +51,7 @@ const { logout } = useAuth()
 .admin-sidebar.collapsed { width: 76px; padding-left: 10px; padding-right: 10px; }
 .sidebar-brand { display: flex; align-items: center; justify-content: flex-start; gap: 11px; padding: 4px 10px 20px; }
 .brand-icon { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; background: var(--pk-logo); mask: var(--pk-logo-shape) center / contain no-repeat; color: var(--pk-on-accent); font-size: 22px; font-weight: 800; }
+.brand-icon svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .sidebar-brand strong { display: block; font-size: 20px; letter-spacing: -.5px; color: var(--admin-sidebar-strong); }
 .sidebar-brand strong span { color: inherit; }
 .sidebar-brand small { display: block; margin-top: 2px; color: var(--admin-sidebar-muted); font-size: 10px; }

@@ -1,7 +1,7 @@
 <template>
-  <div class="modal-backdrop">
-    <section class="modal-card">
-      <div class="modal-head">
+  <div :class="embedded ? 'rd-embed' : 'modal-backdrop'">
+    <section :class="embedded ? 'rd-embed-card' : 'modal-card'">
+      <div v-if="!embedded" class="modal-head">
         <div class="title">
           <h2>{{ system ? 'Sistem Raporu Yükle' : installation ? 'Kontrol Ekle' : 'Yeni Tesisat Raporu Yükle' }}</h2>
           <p>{{ system ? `${system.name} · ${installation.name}` : installation ? `${installation.name} · ${installation.location?.name || ''}` : placeLabel }}</p>
@@ -13,7 +13,7 @@
       <!-- Rapor dosyası (her iki yolda da zorunlu: dijital arşiv) -->
       <input ref="fileInput" type="file" accept="application/pdf,image/jpeg,image/png" hidden @change="onFile" />
       <div class="rd-grid">
-        <ExpertReportSource :file="file" :disabled="busy" @pick="fileInput?.click()">
+        <ExpertReportSource v-if="!embedded" :file="file" :disabled="busy" @pick="fileInput?.click()">
           <strong>{{ system ? 'Sistemin periyodik kontrol raporunu seçin' : 'Tesisat periyodik kontrol raporunu seçin' }}</strong><small>PDF, JPG ya da PNG · en fazla 50 MB</small>
         </ExpertReportSource>
 
@@ -21,9 +21,10 @@
           <div class="card-head">
             <h3>{{ mode === 'ai' && analysis ? 'Okunan bilgileri doğrulayın' : 'Rapor bilgileri' }}</h3>
             <span v-if="mode === 'ai' && analysis" class="done-chip"><PkIcon class="pi pi-check-circle" /> Okuma tamamlandı</span>
+            <slot name="actions" />
           </div>
 
-          <div class="mode">
+          <div v-if="!embedded" class="mode">
             <button type="button" :class="{ active: mode === 'manual' }" :disabled="busy" @click="setMode('manual')"><PkIcon class="pi pi-pencil" /> Elle doldur</button>
             <button type="button" :class="{ active: mode === 'ai' }" :disabled="busy" @click="setMode('ai')"><PkIcon class="pi pi-sparkles" /> Yapay zeka ile analiz et</button>
           </div>
@@ -332,7 +333,7 @@
 
       <p v-if="error" class="error-text">{{ error }}</p>
       <div class="rd-foot">
-        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> Kaydetmeden önce rapor bilgilerini kontrol edin.</p>
+        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> {{ embedded ? 'Rapordan gelen hiçbir değişiklik siz onaylamadan kaydedilmez.' : 'Kaydetmeden önce rapor bilgilerini kontrol edin.' }}</p>
         <div class="modal-actions">
           <button class="secondary-button" type="button" :disabled="busy" @click="close">İptal</button>
           <button v-if="formVisible && !analysis?.duplicate" class="primary-button" type="button" :disabled="busy || !canSave" @click="save">
@@ -356,7 +357,9 @@ const { superAdmin: showFixtures } = useAuth()
 // tesisatın genel durumu, tarihleri ve genel bulguları tesisat raporundan (Kontrol Ekle) gelir.
 // menus: Tesisatlar'daki sekmeler ({slug, name}); yanlış yerden yükleme uyarısında ilgili sekme adı.
 // siblings: lokasyondaki aynı türden tesisat kayıtları (bina bazında rapor: o binanın kaydı varsa oradan yüklenmeli).
-const props = defineProps<{ context?: any; installation?: any; system?: any; menus?: any[]; siblings?: any[] }>()
+// embedded (Rapor yükle sayfası): sayfanın sağ sütununda açılır (pencere kabuğu, başlık, kaynak önizleme ve elle / yapay zeka
+// seçimi yok; mantık aynı), dosya sayfada seçilir (initialFile).
+const props = defineProps<{ context?: any; installation?: any; system?: any; menus?: any[]; siblings?: any[]; embedded?: boolean; initialFile?: File | null }>()
 const emit = defineEmits<{ close: []; saved: [installation: any] }>()
 
 // identity: türün kimlik kuralı (ekipman tarafındaki kayıt): dolap = konum + no, diğerleri no.
@@ -443,7 +446,7 @@ const buildingChoice = ref<'other' | 'this' | null>(null)
 
 const catalog = ref<CatalogType[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
-const file = ref<File | null>(null)
+const file = ref<File | null>(props.initialFile ?? null)
 const mode = ref<'manual' | 'ai'>('ai')
 const fixtureId = ref('')
 const analyzing = ref(false)
@@ -898,6 +901,8 @@ onMounted(async () => {
     error.value = errorMessage(e, 'Tesisat kataloğu alınamadı.')
   }
 })
+// Rapor yükle sayfası okumayı başlatır ve durumu (okunuyor / sonuç / hata) izler.
+defineExpose({ analyze, analyzing, analysis, error })
 </script>
 
 <style scoped src="~/assets/css/rapor-yukleme.css"></style>

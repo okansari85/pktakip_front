@@ -1,7 +1,7 @@
 <template>
-  <div class="modal-backdrop">
-    <section class="modal-card">
-      <div class="modal-head">
+  <div :class="embedded ? 'rd-embed' : 'modal-backdrop'">
+    <section :class="embedded ? 'rd-embed-card' : 'modal-card'">
+      <div v-if="!embedded" class="modal-head">
         <div class="title"><h2>P.K. Raporu Yükle</h2><p>{{ context?.location_name }}<template v-if="context?.type === 'workplace' && context.company_name"> · {{ context.company_name }}</template></p></div>
         <ExpertReportSteps :step="result ? 2 : 1" />
         <button class="close-button" type="button" @click="close"><PkIcon class="pi pi-times" /></button>
@@ -9,7 +9,7 @@
 
       <input ref="fileInput" type="file" accept="application/pdf" hidden @change="onFile" />
       <div class="rd-grid">
-        <div class="rd-left">
+        <div v-if="!embedded" class="rd-left">
           <!-- 1) Rapor dosyası -->
           <ExpertReportSource :file="file" :disabled="busy" @pick="fileInput?.click()">
             <strong>Periyodik kontrol raporunu seçin</strong><small>PDF · tek ekipmanlı rapor (forklift, transpalet, kompresör...) ya da tüp kontrol formu</small>
@@ -44,6 +44,7 @@
             <div class="card-head">
               <h3>Okunan bilgileri doğrulayın</h3>
               <span class="done-chip"><PkIcon class="pi pi-check-circle" /> Okuma tamamlandı</span>
+              <slot name="actions" />
             </div>
             <p v-if="result.fixture" class="hint"><PkIcon class="pi pi-database" /> Test verisi kullanıldı: {{ result.fixture.original_file_name }} (yapay zeka çağrılmadı)</p>
             <p v-if="result.input === 'image'" class="hint warn"><PkIcon class="pi pi-image" /> Rapor görüntü olarak kaydedilmiş; yapay zeka sayfa görüntülerinden okudu. Kaydetmeden önce değerleri dikkatle kontrol edin.</p>
@@ -167,6 +168,10 @@ const props = defineProps<{
   workplaces: { id: number; company_name: string }[]
   // Sayfadaki ekipman listesi (çalışma alanının): "Başka bir mevcut ekipmana ekle" seçenekleri.
   equipment?: any[]
+  // Rapor yükle sayfası: sayfanın sağ sütununda açılır (pencere kabuğu, başlık ve kaynak önizleme yok; mantık aynı),
+  // dosya sayfada seçilir.
+  embedded?: boolean
+  initialFile?: File | null
 }>()
 const emit = defineEmits<{
   close: []
@@ -179,7 +184,7 @@ const emit = defineEmits<{
 const { postForm, errorMessage } = useExpertApi()
 
 const fileInput = ref<HTMLInputElement | null>(null)
-const file = ref<File | null>(null)
+const file = ref<File | null>(props.initialFile ?? null)
 const { fixtures, fixtureLabel, loadFixtures } = useReportFixtures()
 const fixtureId = ref('')
 const analyzing = ref(false)
@@ -302,6 +307,8 @@ const proceed = () => {
 
 onMounted(loadFixtures)
 onMounted(() => Promise.all([loadAreas(props.context?.location_id), loadUnits(props.context?.location_id), loadNames()]))
+// Rapor yükle sayfası okumayı başlatır ve durumu (okunuyor / sonuç / hata) sol listede gösterir.
+defineExpose({ analyze, analyzing, result, error })
 </script>
 
 <style scoped src="~/assets/css/rapor-yukleme.css"></style>

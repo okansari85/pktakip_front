@@ -114,7 +114,7 @@ onMounted(async () => {
 .plan-row.bad { background: var(--admin-danger-bg); }
 .plan-row.bad i { color: var(--admin-danger-text); }
 .plan-row.next { background: var(--admin-accent-soft); }
-.plan-row.next i { color: var(--pk-accent); }
+.plan-row.next i { color: var(--admin-accent-text); }
 .plan-muted { margin: 0 0 10px; color: var(--admin-muted); font-size: 14px; }
 .error-text { color: var(--admin-danger-text); }
 .plan-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }

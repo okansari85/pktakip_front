@@ -57,7 +57,7 @@ const sendInvite = (tenant: any) => emit('sendInvite', tenant)
 .table-head { min-height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--admin-border); }
 .table-head strong { display: block; color: var(--admin-heading); font-size: 14px; }
 .table-head span { display: block; margin-top: 4px; color: var(--admin-muted); font-size: 11px; }
-.table-head b { color: var(--pk-yellow-dark); }
+.table-head b { color: var(--admin-accent-text); }
 .count-badge { padding: 5px 9px; border-radius: 7px; background: var(--admin-soft); color: var(--admin-muted) !important; font-weight: 600; }
 .customer-cell { display: flex; align-items: center; gap: 11px; }
 .customer-avatar { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: var(--admin-accent-soft); color: var(--admin-accent-text); font-size: 11px; font-weight: 800; }

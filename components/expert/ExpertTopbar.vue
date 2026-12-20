@@ -133,7 +133,7 @@ onMounted(() => {
 .expert-topbar { position: sticky; top: 0; z-index: 20; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 0 34px; background: color-mix(in srgb, var(--admin-surface) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(145, 158, 171, .2); }
 .menu-toggle { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--admin-muted); cursor: pointer; }
 .menu-toggle:hover { background: rgba(145, 158, 171, .12); color: var(--admin-heading); }
-.topbar-eyebrow { display: block; margin-bottom: 2px; color: var(--pk-yellow-dark); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.topbar-eyebrow { display: block; margin-bottom: 2px; color: var(--admin-accent-text); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
 .expert-topbar strong { color: var(--admin-heading); font-size: 15px; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .theme-toggle { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--admin-muted); cursor: pointer; }
@@ -162,7 +162,7 @@ onMounted(() => {
 .return-button:hover { background: var(--pk-yellow); color: var(--pk-on-accent); }
 .user-chip { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; min-height: 40px; padding-left: 6px; }
 .user-chip > div { text-align: right; }
-.avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: rgba(var(--pk-accent-rgb), .12); color: var(--pk-accent); font-size: 13px; font-weight: 700; }
+.avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--admin-accent-soft); color: var(--admin-accent-text); font-size: 13px; font-weight: 700; }
 .user-chip strong { display: block; font-size: 13px; font-weight: 600; }
 .user-chip small { display: block; margin-top: 2px; color: var(--admin-muted); font-size: 10px; }
 @media (max-width: 800px) { .expert-topbar { position: static; padding: 0 16px; } .user-chip > div { display: none; } }

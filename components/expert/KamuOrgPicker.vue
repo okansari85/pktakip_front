@@ -140,7 +140,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocument))
 <style scoped>
 .picker { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .picker > span { display: flex; align-items: center; gap: 5px; color: var(--admin-muted); font-size: 10px; font-weight: 700; }
-.picker > span i { font-size: 10px; color: var(--pk-yellow-dark); }
+.picker > span i { font-size: 10px; color: var(--admin-accent-text); }
 .trigger { width: 260px; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-card); color: var(--admin-heading); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; }
 .trigger.open, .trigger:focus { border-color: var(--pk-accent); box-shadow: 0 0 0 3px var(--pk-focus-ring); outline: 0; }
 .trigger-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -167,7 +167,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocument))
 .name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .name small { color: var(--admin-muted); font-size: 11px; }
 .count { flex: none; min-width: 24px; padding: 1px 7px; border-radius: 10px; background: var(--admin-chip); color: var(--admin-muted); font-size: 11px; font-weight: 700; text-align: center; }
-.row.building .pi { color: var(--pk-yellow-dark); font-size: 12px; }
+.row.building .pi { color: var(--admin-accent-text); font-size: 12px; }
 .none { margin: 14px 10px; color: var(--admin-muted); font-size: 12.5px; }
 .footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--admin-border); color: var(--admin-muted); font-size: 12px; cursor: pointer; }
 .footer input { width: 15px; height: 15px; margin: 0; accent-color: var(--pk-accent); }

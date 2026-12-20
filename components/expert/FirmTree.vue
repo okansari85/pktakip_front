@@ -1444,7 +1444,7 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 22px; letter-spacing: 0;
 .schema-node-text small { color: var(--admin-muted); font-size: 12px; }
 .schema-node-actions { display: flex; gap: 4px; margin-left: 6px; }
 .schema-add { position: relative; height: 30px; display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px dashed rgba(145, 158, 171, .55); border-radius: 8px; background: transparent; color: var(--admin-muted); cursor: pointer; }
-.schema-add:hover, .schema-add:focus-visible { border-style: solid; border-color: var(--pk-accent); background: var(--admin-accent-soft); color: var(--pk-accent); }
+.schema-add:hover, .schema-add:focus-visible { border-style: solid; border-color: var(--pk-accent); background: var(--admin-accent-soft); color: var(--admin-accent-text); }
 .schema-add .pi { font-size: 10px; }
 .schema-locations { display: flex; flex-wrap: wrap; gap: 8px; }
 .schema-location { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 8px 10px; border: 0; border-radius: 12px; background: var(--pk-success-lighter); color: var(--pk-success-darker); font: inherit; text-align: left; cursor: pointer; }
@@ -1503,7 +1503,7 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 22px; letter-spacing: 0;
 .loc-card .count-pill { justify-self: end; }
 @media (max-width: 900px) { .loc-card { grid-template-columns: minmax(0, 1fr) auto; } .loc-card-address, .loc-card-district { grid-column: 1; } }
 .schema-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.crumb-back { padding: 0; font: inherit; font-size: 17px; font-weight: 700; color: var(--pk-accent); }
+.crumb-back { padding: 0; font: inherit; font-size: 17px; font-weight: 700; color: var(--admin-accent-text); }
 .schema-head h2 .pi-angle-right { margin: 0 4px; color: var(--admin-muted); font-size: 12px; }
 .chart-list { height: 560px; display: flex; flex-direction: column; gap: 12px; }
 .chart-list-tools { display: flex; gap: 10px; }
@@ -1579,7 +1579,7 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 22px; letter-spacing: 0;
 .wp-empty-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(145, 158, 171, .3); border-radius: 50%; color: var(--admin-muted); }
 .wp-empty strong { color: var(--admin-heading); font-size: 15px; }
 .wp-empty p { max-width: 420px; margin: 0; color: var(--admin-muted); font-size: 13px; line-height: 1.5; }
-.soft-button { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--admin-accent-soft); color: var(--pk-accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.soft-button { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--admin-accent-soft); color: var(--admin-accent-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .loc-panel-wp .wp-table td strong { display: block; }
 .list-banner { flex-wrap: wrap; padding: 16px 20px; }
 .list-banner .list-crumb { flex: none; flex-wrap: wrap; font-size: 13px; }
@@ -1606,9 +1606,9 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 22px; letter-spacing: 0;
 .lok-serit { display: flex; gap: 4px; padding: 8px; background: var(--admin-card); border-radius: var(--pk-radius); box-shadow: var(--pk-card-shadow); overflow-x: auto; }
 .lok-serit button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--admin-muted); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .lok-serit button:hover { color: var(--admin-heading); background: rgba(145, 158, 171, .08); }
-.lok-serit button.on { color: var(--pk-accent); background: var(--admin-accent-soft); }
+.lok-serit button.on { color: var(--admin-accent-text); background: var(--admin-accent-soft); }
 .lok-serit .sayac { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: rgba(145, 158, 171, .16); color: inherit; font-style: normal; font-size: 12px; text-align: center; }
-.lok-serit button.on .sayac { background: rgba(var(--pk-accent-rgb), .14); color: var(--pk-accent); }
+.lok-serit button.on .sayac { background: rgba(var(--pk-accent-rgb), .14); color: var(--admin-accent-text); }
 /* Liste açıkken soldaki liste ile sağdaki kartların alt kenarı aynı hizada (kullanıcı 25 Kas 2026) */
 @media (min-width: 1181px) {
   .overview.list-open { align-items: stretch; }
@@ -1675,7 +1675,7 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 22px; letter-spacing: 0;
 .tabs { display: flex; gap: 6px; }
 .tabs button { display: inline-flex; align-items: center; gap: 9px; margin-bottom: -1px; padding: 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--admin-heading); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .tabs button i { color: var(--admin-muted); }
-.tabs button.active { color: var(--pk-accent); border-bottom-color: var(--pk-accent); font-weight: 700; }
+.tabs button.active { color: var(--admin-accent-text); border-bottom-color: var(--pk-accent); font-weight: 700; }
 .tabs button.active i { color: var(--admin-accent-text); }
 .tabs-row .primary-button { margin: 6px 0; }
 @media (max-width: 1180px) { .overview { grid-template-columns: minmax(0, 1fr); } }

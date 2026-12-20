@@ -146,7 +146,7 @@ h1 { margin: 0; color: var(--admin-heading); font-size: 24px; font-weight: 700; 
 .featured-card > div { flex: 1; display: grid; gap: 4px; min-width: 0; }
 .featured-card strong { color: var(--admin-heading); font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 .featured-card small { color: var(--admin-muted); font-size: 13px; }
-.soft-link { flex: none; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; background: var(--admin-accent-soft); color: var(--pk-accent); font-size: 13px; font-weight: 700; }
+.soft-link { flex: none; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 8px; background: var(--admin-accent-soft); color: var(--admin-accent-text); font-size: 13px; font-weight: 700; }
 .soft-link:hover { background: rgba(var(--pk-accent-rgb), .16); }
 .card { border: 0; border-radius: var(--pk-radius); background: var(--admin-card); box-shadow: var(--pk-card-shadow); overflow: hidden; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 14px; padding: 20px 24px; }
@@ -173,7 +173,7 @@ tbody tr[tabindex]:hover, tbody tr[tabindex]:focus-visible { outline: 0; backgro
 .avatar.big { width: 48px; height: 48px; font-size: 15px; }
 .name strong { font-size: 14px; font-weight: 600; }
 tbody tr.featured { background: var(--admin-accent-soft); }
-.location-count { display: inline-flex; align-items: center; gap: 8px; } .location-count i { color: var(--pk-accent); }
+.location-count { display: inline-flex; align-items: center; gap: 8px; } .location-count i { color: var(--admin-accent-text); }
 .row-actions { display: flex; gap: 10px; }
 .action-button { width: 40px; height: 36px; display: grid; place-items: center; border: 1px solid var(--admin-border); border-radius: 10px; background: var(--admin-card); color: var(--admin-accent-text); cursor: pointer; }
 .action-button:hover { border-color: var(--pk-accent); background: var(--admin-accent-soft); }

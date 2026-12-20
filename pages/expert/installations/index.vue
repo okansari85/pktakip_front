@@ -1,7 +1,23 @@
 <template>
   <div class="installations-page">
-    <!-- Tesisatlar (tasarım kataloğu 07): başlık ve tür hapları. Detay görünümünde (08, ?tesisat=ID) sayfa yolu Tesisatlar > tesisat. -->
-    <div class="page-head">
+    <!-- Genel bakış (20 Ara 2026 taslağı): başlık + kapsam, sağda Tesisat ekle; altında tür hapları. Sayfa yolu yalnız detayda. -->
+    <template v-if="!detailView">
+      <div class="ov-head">
+        <div class="ov-head-title">
+          <h1>Tesisatlar</h1>
+          <p class="lead">{{ context ? contextLabel : 'Üstten lokasyon ve firma seçin.' }}</p>
+        </div>
+        <!-- Eski "+ Tesisat ekle" çipinin yeri (aynı koşul): elektrik ailesinde bina bazında ek kayıt. Türün kaydı yoksa boş karttaki düğmeden. -->
+        <button v-if="context && !loading && !error && ofType.length && isElectricalTab" class="outline-button" type="button" title="Bina bazında rapor geliyorsa her bina için ayrı kayıt" @click="openCreate"><PkIcon class="pi pi-plus" /> Tesisat ekle</button>
+      </div>
+      <!-- Tesisat türleri: yalnız bu lokasyonda tanımlı olanlar (ve eklenmek üzere seçilen); başka tür sondaki kutudan seçilir -->
+      <div v-if="context && shownTabs.length" class="type-pills">
+        <button v-for="type in shownTabs" :key="type.slug" type="button" class="type-pill" :class="{ active: activeSlug === type.slug }" :aria-pressed="activeSlug === type.slug" @click="selectTab(type.slug)">{{ type.name }}</button>
+        <Select v-if="addableTabs.length" :model-value="null" :options="addableTabs" option-label="name" option-value="slug" placeholder="Tesisat türü ekle" class="type-add" @update:model-value="selectTab" />
+      </div>
+    </template>
+    <!-- Detay görünümü (tasarım kataloğu 08, ?tesisat=ID): sayfa yolu Tesisatlar > tesisat -->
+    <div v-else class="page-head">
       <div class="head-title">
         <nav class="crumb" aria-label="Sayfa yolu">
           <PkIcon class="pi pi-home" aria-hidden="true" />
@@ -19,11 +35,6 @@
         </nav>
         <h1>{{ detailView && detail ? detail.name : 'Tesisatlar' }}</h1>
         <p class="lead">{{ context ? contextLabel : 'Üstten lokasyon ve firma seçin.' }}</p>
-      </div>
-      <!-- Tesisat türleri: yalnız bu lokasyonda tanımlı olanlar (ve eklenmek üzere seçilen); başka tür sondaki kutudan seçilir -->
-      <div v-if="context && !detailView && shownTabs.length" class="type-pills">
-        <button v-for="type in shownTabs" :key="type.slug" type="button" class="type-pill" :class="{ active: activeSlug === type.slug }" :aria-pressed="activeSlug === type.slug" @click="selectTab(type.slug)"><PkIcon :class="typeIcon(type.slug)" aria-hidden="true" /> {{ type.name }}</button>
-        <Select v-if="addableTabs.length" :model-value="null" :options="addableTabs" option-label="name" option-value="slug" placeholder="Tesisat türü ekle" class="type-add" @update:model-value="selectTab" />
       </div>
     </div>
 
@@ -51,14 +62,17 @@
         <!-- Aynı türden birden fazla tesisat varsa (ör. işyerine ait) seçim. Elektrik ailesinde her zaman: bina bazında rapor
              gelirse her bina ayrı kayıt ("Tesisat ekle"); birden çok kayıtta üstte özet, her kaydın durumu noktada -->
         <template v-if="!detailView && (ofType.length > 1 || isElectricalTab)">
-          <p v-if="isElectricalTab && ofType.length > 1" class="picker-summary">
+          <!-- Kayıt özeti satırı: yeni tasarımda yok (durum çiplerdeki noktada), gizli (SHOW_PICKER_SUMMARY) -->
+          <p v-if="SHOW_PICKER_SUMMARY && isElectricalTab && ofType.length > 1" class="picker-summary">
             {{ ofType.length }} {{ activeType?.name || 'tesisat' }} kaydı<template v-if="ofTypeCount('uygun_degil')"> · <strong class="bad">{{ ofTypeCount('uygun_degil') }} uygun değil</strong></template><template v-if="ofTypeCount('rapor_yok')"> · {{ ofTypeCount('rapor_yok') }} kontrol yok</template>
           </p>
           <div class="picker">
+            <!-- Kayıt çipi: durum noktası + ad + "· alan ya da firma" -->
             <button v-for="item in ofType" :key="item.id" type="button" class="chip" :class="{ active: selectedId === item.id }" :title="STATUS_LABELS[item.status] || ''" @click="selectInstallation(item.id)">
-              <span v-if="isElectricalTab" class="dot" :class="item.status" /> {{ item.name }} <span>{{ installationArea(item.id) || placeOf(item) }}</span>
+              <span v-if="isElectricalTab" class="dot" :class="item.status" /><span class="chip-name">{{ item.name }}</span><span class="chip-sub">· {{ installationArea(item.id) || placeOf(item) }}</span>
             </button>
-            <button v-if="isElectricalTab" type="button" class="chip add" title="Bina bazında rapor geliyorsa her bina için ayrı kayıt" @click="openCreate">
+            <!-- "+ Tesisat ekle" çipi: sağ üstteki Tesisat ekle düğmesine taşındı, gizli (SHOW_CHIP_ADD) -->
+            <button v-if="SHOW_CHIP_ADD && isElectricalTab" type="button" class="chip add" title="Bina bazında rapor geliyorsa her bina için ayrı kayıt" @click="openCreate">
               <PkIcon class="pi pi-plus" /> Tesisat ekle
             </button>
           </div>
@@ -66,76 +80,97 @@
 
         <div v-if="detailLoading && !detail" class="card state">Tesisat yükleniyor...</div>
         <template v-else-if="detail && !detailView">
-          <!-- Genel bakış: seçili tesisatın durumu, sayılar, rapor; altta sistemler -->
-          <div class="top">
-            <section class="card status-card">
-              <header>
-                <PkIcon :class="typeIcon(detail.type?.slug)" class="type-icon" aria-hidden="true" />
-                <h2>{{ detail.name }}</h2>
-                <span class="status-pill" :class="detail.status"><PkIcon :class="STATUS_ICONS[detail.status]" /> {{ STATUS_LABELS[detail.status] }}</span>
-              </header>
-              <p v-if="ofType.length > 1 || installationArea(detail.id) || detail.workplace" class="place-line"><template v-if="installationArea(detail.id)">{{ installationArea(detail.id) }} · </template>{{ placeOf(detail) }}</p>
-              <dl class="facts">
-                <div><dt><PkIcon class="pi pi-calendar" /> Son kontrol</dt><dd>{{ formatDate(detail.last_control_date) }}</dd></div>
-                <div><dt><PkIcon class="pi pi-calendar" /> Geçerlilik</dt><dd>{{ formatDate(detail.next_control_date) }}</dd></div>
-              </dl>
-              <!-- Kalan gün / süresi geçti; kontrol yoksa ya da rapor bekleniyorsa kısa not -->
-              <p v-if="detail.status === 'rapor_bekleniyor'" class="due-strip soon"><PkIcon class="pi pi-hourglass" /> {{ formatDate(detail.last_control_date) }} kontrolünün raporu bekleniyor</p>
-              <p v-else-if="detail.status === 'rapor_yok'" class="due-strip"><PkIcon class="pi pi-info-circle" /> {{ detail.reports.length ? 'Henüz tesisat raporu yok' : 'Henüz kontrol eklenmedi' }}</p>
-              <p v-else-if="dueText" class="due-strip" :class="daysKey(detail.days_left)"><PkIcon :class="detail.days_left < 0 ? 'pi pi-exclamation-triangle' : 'pi pi-clock'" /> {{ dueShort }}</p>
-              <button class="primary-button" type="button" @click="openControl()"><PkIcon class="pi pi-plus" /> Kontrol ekle</button>
-              <button class="outline-button" type="button" @click="openDetail()"><PkIcon class="pi pi-file" /> Detayları aç <PkIcon class="pi pi-angle-right push" /></button>
-            </section>
-            <div class="top-right">
-              <div class="kpis">
-                <button type="button" class="kpi blue" @click="openDetail()">
-                  <span class="kpi-icon"><PkIcon class="pi pi-sitemap" /></span>
-                  <span class="kpi-text"><strong>{{ ofType.length }}</strong><small>Tesisat</small></span>
-                  <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
-                </button>
-                <button type="button" class="kpi ok" @click="openDetail()">
-                  <span class="kpi-icon"><PkIcon class="pi pi-shield" /></span>
-                  <span class="kpi-text"><strong>{{ listSystems.length }}</strong><small>Fiziksel sistem</small></span>
-                  <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
-                </button>
-                <button type="button" class="kpi warn wide" @click="navigateTo('/expert/bulgu-takip')">
-                  <span class="kpi-icon"><PkIcon class="pi pi-exclamation-triangle" /></span>
-                  <span class="kpi-text"><strong>{{ totalFindings }}</strong><small>Açık bulgu</small></span>
-                  <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
-                </button>
+          <!-- Genel bakış: seçili tesisatın durum kartı ve son raporu yan yana; altta sistemler -->
+          <!-- Tesisat / Fiziksel sistem / Açık bulgu sayı kartları: yeni tasarımda yok (açık bulgu durum kartında), gizli (SHOW_OVERVIEW_KPIS) -->
+          <div v-if="SHOW_OVERVIEW_KPIS" class="kpis">
+            <button type="button" class="kpi blue" @click="openDetail()">
+              <span class="kpi-icon"><PkIcon class="pi pi-sitemap" /></span>
+              <span class="kpi-text"><strong>{{ ofType.length }}</strong><small>Tesisat</small></span>
+              <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
+            </button>
+            <button type="button" class="kpi ok" @click="openDetail()">
+              <span class="kpi-icon"><PkIcon class="pi pi-shield" /></span>
+              <span class="kpi-text"><strong>{{ listSystems.length }}</strong><small>Fiziksel sistem</small></span>
+              <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
+            </button>
+            <button type="button" class="kpi warn wide" @click="navigateTo('/expert/bulgu-takip')">
+              <span class="kpi-icon"><PkIcon class="pi pi-exclamation-triangle" /></span>
+              <span class="kpi-text"><strong>{{ totalFindings }}</strong><small>Açık bulgu</small></span>
+              <PkIcon class="pi pi-angle-right kpi-arrow" aria-hidden="true" />
+            </button>
+          </div>
+          <div class="ov-top">
+            <!-- Durum kartı: tür ikonu, ad, yer, durum; son kontrol / geçerlilik / açık bulgu (son kontrolün bulguları) -->
+            <section class="card ov-card">
+              <div class="ov-card-head">
+                <span class="ov-icon"><PkIcon :class="typeIcon(detail.type?.slug)" aria-hidden="true" /></span>
+                <div class="ov-name">
+                  <h2 :title="detail.name">{{ detail.name }}</h2>
+                  <small v-if="ofType.length > 1 || installationArea(detail.id) || detail.workplace"><template v-if="installationArea(detail.id)">{{ installationArea(detail.id) }} · </template>{{ placeOf(detail) }}</small>
+                </div>
+                <span class="dot-pill" :class="detail.status">{{ STATUS_LABELS[detail.status] }}</span>
               </div>
-              <!-- Son tesisat raporu: kuruluş, rapor no, raporu aç -->
-              <section class="card report-card">
-                <header><PkIcon class="pi pi-file" /><h3>Rapor</h3></header>
-                <dl class="facts">
-                  <div><dt>Kuruluş</dt><dd>{{ detail.inspection_body || '—' }}</dd></div>
-                  <div><dt>Rapor No</dt><dd>{{ detail.report_no || '—' }}</dd></div>
-                </dl>
-                <button v-if="generalReport?.has_report" class="primary-button" type="button" @click="openReport(generalReport)"><PkIcon class="pi pi-external-link" /> Raporu aç</button>
+              <div class="ov-facts">
+                <div><small>Son kontrol</small><strong>{{ formatDate(detail.last_control_date) }}</strong></div>
+                <!-- Geçerlilik geçtiyse kırmızı + "N gün geçti", 30 gün içindeyse "N gün kaldı" (Ekipmanlar listesindeki gibi) -->
+                <div>
+                  <small>Geçerlilik</small><strong :class="{ bad: detail.days_left < 0 }">{{ formatDate(detail.next_control_date) }}</strong>
+                  <span v-if="['overdue', 'soon'].includes(daysKey(detail.days_left))" class="due" :class="daysKey(detail.days_left)">{{ dueShort }}</span>
+                </div>
+                <div><small>Açık bulgu</small><strong class="bad">{{ totalFindings }}</strong></div>
+              </div>
+              <!-- Kalan gün şeridi (rapor bekleniyor / kontrol yok / kalan gün): yeni tasarımda yok, gizli (SHOW_DUE_STRIP) -->
+              <template v-if="SHOW_DUE_STRIP">
+                <p v-if="detail.status === 'rapor_bekleniyor'" class="due-strip soon"><PkIcon class="pi pi-hourglass" /> {{ formatDate(detail.last_control_date) }} kontrolünün raporu bekleniyor</p>
+                <p v-else-if="detail.status === 'rapor_yok'" class="due-strip"><PkIcon class="pi pi-info-circle" /> {{ detail.reports.length ? 'Henüz tesisat raporu yok' : 'Henüz kontrol eklenmedi' }}</p>
+                <p v-else-if="dueText" class="due-strip" :class="daysKey(detail.days_left)"><PkIcon :class="detail.days_left < 0 ? 'pi pi-exclamation-triangle' : 'pi pi-clock'" /> {{ dueShort }}</p>
+              </template>
+              <div class="ov-actions">
+                <button class="primary-button" type="button" @click="openControl()"><PkIcon class="pi pi-file-arrow-up" /> Kontrol ekle</button>
+                <button class="outline-button" type="button" @click="openDetail()">Detayları aç <PkIcon class="pi pi-angle-right" /></button>
+              </div>
+            </section>
+            <!-- Son tesisat raporu: kuruluş, rapor no, raporu aç -->
+            <section class="card ov-card">
+              <div class="ov-card-head">
+                <span class="ov-icon"><PkIcon class="pi pi-file-pdf" aria-hidden="true" /></span>
+                <div class="ov-name"><h2>Son rapor</h2><small>Tesisat raporu</small></div>
+              </div>
+              <div class="ov-facts two">
+                <div><small>Kontrolü yapan kuruluş</small><strong :title="detail.inspection_body || ''">{{ detail.inspection_body || '—' }}</strong></div>
+                <div><small>Rapor no</small><strong :title="detail.report_no || ''">{{ detail.report_no || '—' }}</strong></div>
+              </div>
+              <div class="ov-actions">
+                <button v-if="generalReport?.has_report" class="outline-button" type="button" @click="openReport(generalReport)"><PkIcon class="pi pi-external-link" /> Raporu aç</button>
                 <p v-else class="muted">{{ detail.reports.length ? 'Rapor dosyası yok.' : 'Henüz tesisat raporu yok.' }}</p>
-              </section>
-            </div>
+              </div>
+            </section>
           </div>
 
-          <!-- Sistemler: satırın oku detayı o sistem açık olarak açar -->
-          <section class="card systems-card">
+          <!-- Sistemler: satıra tıklayınca detay o sistem açık olarak açılır; satırdaki ikon o sistemin raporunu yükler -->
+          <section class="card ov-card systems-card">
             <header class="systems-head">
               <h2>Sistemler</h2>
               <small v-if="cardSystems.length">Belge ve proje kontrolleri ayrıca izlenir</small>
-              <button class="primary-button" type="button" @click="editOpen = true"><PkIcon class="pi pi-plus" /> Sistem ekle</button>
+              <button class="outline-button small" type="button" @click="editOpen = true"><PkIcon class="pi pi-plus" /> Sistem ekle</button>
             </header>
             <div v-if="!listSystems.length" class="empty-inline"><PkIcon class="pi pi-th-large" /> Henüz sistem yok. “Sistem ekle” ile katalogdan seçin.</div>
             <div v-else class="table-wrap">
               <PkTable class="systems-table">
-                <thead><tr><th>Sistem</th><th>Ekipman</th><th>Son kontrol</th><th>Durum</th><th>Bulgular</th><th class="actions-col"><span class="sr-only">Aç</span></th></tr></thead>
+                <thead><tr><th>Sistem</th><th class="sys-eq">Ekipman</th><th class="sys-date">Son kontrol</th><th class="sys-status">Durum</th><th class="sys-findings">Bulgular</th><th class="sys-actions"><span class="sr-only">İşlemler</span></th></tr></thead>
                 <tbody>
                   <tr v-for="system in listSystems" :key="system.id" @click="openDetail(system.id)">
-                    <td><span class="system-cell"><PkIcon class="pi pi-th-large" aria-hidden="true" /> <strong>{{ system.name }}</strong></span></td>
+                    <td><strong class="sys-name" :title="system.name">{{ system.name }}</strong></td>
                     <td>{{ system.has_equipment ? system.equipment.length : (systemMeta(system) || '—') }}</td>
                     <td>{{ formatDate(system.last_control_date) }}</td>
-                    <td><span class="status-badge" :class="system.status"><PkIcon :class="STATUS_ICONS[system.status]" /> {{ STATUS_LABELS[system.status] }}</span></td>
+                    <td><span class="dot-pill" :class="system.status">{{ STATUS_LABELS[system.status] }}</span></td>
                     <td>{{ system.findings.length }}</td>
-                    <td class="actions-col"><button class="icon-button" type="button" :aria-label="`${system.name} ayrıntıları`" @click.stop="openDetail(system.id)"><PkIcon class="pi pi-angle-right" /></button></td>
+                    <td class="sys-actions">
+                      <!-- Sistemin raporu (dolap, pano…): yalnızca bu sistemi günceller; detaydaki "Rapor yükle" ile aynı pencere -->
+                      <button v-if="system.system_id" v-tooltip.top="'Rapor yükle'" class="row-icon" type="button" aria-label="Rapor yükle" @click.stop="openControl(system)"><PkIcon class="pi pi-file-arrow-up" /></button>
+                      <!-- Eski ok (satıra tıklamakla aynı): gizli (SHOW_ROW_ARROW) -->
+                      <button v-if="SHOW_ROW_ARROW" class="row-icon" type="button" :aria-label="`${system.name} ayrıntıları`" @click.stop="openDetail(system.id)"><PkIcon class="pi pi-angle-right" /></button>
+                    </td>
                   </tr>
                 </tbody>
               </PkTable>
@@ -591,6 +626,12 @@ const individual = computed(() => !!account.value && !multiUser.value)
 const SHOW_LEGACY_OVERVIEW = false // Eski genel bilgiler kartı (Düzenle, Rapor bekleniyor, bilgi şeridi, sayılar); Sistem ekle aynı düzenleme penceresini açar
 const SHOW_INFO_CARDS = false // Belge ve kayıt / proje bilgileri / tesis özellikleri / notlar kartları (detayda Belge kontrolleri kartı ve Belgeler sekmesi)
 const SHOW_GENERAL_FINDINGS = false // Genel bulgular bölümü (detayda Açık bulgular kartında)
+// Genel bakışta 20 Ara 2026 taslağında olmayanlar: gizli.
+const SHOW_OVERVIEW_KPIS = false // Tesisat / Fiziksel sistem / Açık bulgu sayı kartları (açık bulgu durum kartında)
+const SHOW_PICKER_SUMMARY = false // Çiplerin üstündeki "N kayıt · N uygun değil · N kontrol yok" satırı
+const SHOW_CHIP_ADD = false // Çip sırasındaki "+ Tesisat ekle" (sağ üstteki Tesisat ekle düğmesi)
+const SHOW_DUE_STRIP = false // Durum kartındaki kalan gün / rapor bekleniyor şeridi (gecikme Geçerlilik kutusunda)
+const SHOW_ROW_ARROW = false // Sistem satırındaki ok (satıra tıklamakla aynı)
 
 // Tür haplarındaki simgeler (PrimeIcons'ta yangın / batarya yok; en yakınları)
 const TYPE_ICONS: Record<string, string> = {
@@ -947,12 +988,18 @@ onMounted(async () => {
 .crumb strong{color:var(--admin-heading);font-weight:600}.crumb .pi-angle-right{font-size:11px}
 h1{margin:0;color:var(--admin-heading);font-size: 24px;font-weight: 700;line-height:1.15;letter-spacing: 0}.lead{margin:7px 0 0;color:var(--admin-muted);font-size:15px}
 h2{margin:0;color:var(--admin-heading);font-size:20px}h3{margin:0;color:var(--admin-heading);font-size:15px}h4{margin:14px 0 8px;color:var(--admin-heading);font-size:12px}
-.type-pills{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;padding-top:30px}
-.type-pill{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-card);color:var(--admin-heading);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.type-pill i{color:var(--admin-heading);font-size:14px}
-.type-pill:hover{background:rgba(145,158,171,.08)}
-.type-pill.active{border-color:var(--pk-accent);background:var(--pk-accent);color:var(--pk-on-accent);box-shadow:0 8px 16px rgba(var(--pk-accent-rgb),.24)}.type-pill.active i{color:var(--pk-on-accent)}
-.type-pills .type-add{height:42px;border-radius:8px}
+/* Genel bakış başlığı (20 Ara 2026 taslağı): ad + kapsam solda, Tesisat ekle sağda; tür hapları altında */
+.ov-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:22px}
+.ov-head-title{min-width:0}
+.ov-head h1{line-height:1.2;letter-spacing:-.02em}.ov-head .lead{margin-top:3px;font-size:14px}
+.ov-head > .outline-button{margin-left:auto}
+.type-pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.type-pill{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--admin-border);border-radius:999px;background:var(--admin-card);color:var(--admin-text);font:inherit;font-size:13.5px;font-weight:500;white-space:nowrap;cursor:pointer}
+.type-pill:hover{background:var(--admin-hover)}
+.type-pill.active{border-color:var(--admin-heading);background:var(--admin-heading);color:var(--admin-card)}
+/* Tesisat türü ekle: kesik çizgili kutu (PrimeVue Select) */
+.type-pills .type-add{height:36px;border-radius:10px;border-style:dashed;--p-select-border-color:var(--admin-border);--p-select-hover-border-color:var(--admin-muted);--p-select-background:var(--admin-card);--p-select-placeholder-color:var(--admin-text)}
+.type-pills .type-add :deep(.p-select-label){padding-top:0;padding-bottom:0;line-height:34px;font-size:13.5px}
 .card{background:var(--admin-card);border:0;border-radius:var(--pk-radius);box-shadow:var(--pk-card-shadow)}
 .empty-state{display:flex;flex-direction:column;align-items:center;gap:7px;padding:70px 20px;text-align:center;color:var(--admin-muted)}.empty-state i{font-size:28px}.empty-state strong{color:var(--admin-heading)}.empty-state .primary-button{margin-top:10px}
 .state{padding:60px 20px;text-align:center;color:var(--admin-muted)}
@@ -972,8 +1019,34 @@ h2{margin:0;color:var(--admin-heading);font-size:20px}h3{margin:0;color:var(--ad
 .due-strip.overdue{background:var(--admin-warning-bg);color:var(--admin-warning-text)}
 .due-strip.soon{background:var(--admin-warning-bg);color:var(--admin-warning-text)}.due-strip.ok{background:var(--admin-success-bg);color:var(--admin-success-text)}
 .status-card .primary-button,.report-card .primary-button{width:100%;min-height:46px;font-size:15px}
-.outline-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 16px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:transparent;color:var(--admin-heading);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.outline-button:hover{background:rgba(145,158,171,.08)}.outline-button .push{margin-left:auto}.outline-button .pi-file{margin-left:auto}
+/* Çizgili düğme (yalnız genel bakışta) */
+.outline-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);color:var(--admin-text);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.outline-button:hover{background:var(--admin-hover)}
+.outline-button.small{min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+/* Genel bakış kartları: ince çizgi, hafif gölge (detay görünümünün kartları değişmedi) */
+.ov-card{border:1px solid var(--admin-border);box-shadow:0 1px 2px rgba(var(--pk-shadow-rgb),.12),0 1px 3px rgba(var(--pk-shadow-rgb),.1);min-width:0}
+.ov-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}
+.ov-top > .ov-card{display:flex;flex-direction:column;padding:20px}
+.ov-card-head{display:flex;align-items:center;gap:12px;min-width:0}
+.ov-icon{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:var(--admin-chip);color:var(--admin-text);font-size:18px}
+.ov-name{flex:1;min-width:0;display:grid}
+.ov-name h2,.ov-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-name h2{font-size:17px;font-weight:700}.ov-name small{color:var(--admin-muted);font-size:13px}
+.ov-card-head .dot-pill{flex:none}
+.ov-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.ov-facts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ov-facts > div{min-width:0;padding:12px 14px;border-radius:10px;background:var(--admin-soft)}
+.ov-facts small,.ov-facts strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-facts small{color:var(--admin-muted);font-size:12.5px}
+.ov-facts strong{margin-top:2px;color:var(--admin-heading);font-size:14.5px;font-weight:700}.ov-facts strong.bad{color:var(--admin-danger-text)}
+.ov-facts .due{display:block;margin-top:1px;font-weight:600}
+.ov-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:auto}
+.ov-actions .primary-button{min-height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:none}
+/* Durum: noktalı hap (Ekipmanlar listesindeki gibi) */
+.dot-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--admin-chip);color:var(--admin-muted);font-size:12px;font-weight:600;white-space:nowrap}
+.dot-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.dot-pill.uygun{background:var(--admin-success-bg);color:var(--admin-success-text)}.dot-pill.uygun_degil{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
+.dot-pill.rapor_bekleniyor{background:var(--admin-warning-bg);color:var(--admin-warning-text)}
 /* Sağ taraf: genel bakışta sayılar üstte, rapor altta; detayda açık bulgular | belge kontrolleri yan yana */
 .top-right{display:grid;gap:24px;align-items:start}.detail-top .top-right{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Sayı kartları: pastel kutular (Genel bakıştaki .gb-tile gibi) */
@@ -989,13 +1062,21 @@ h2{margin:0;color:var(--admin-heading);font-size:20px}h3{margin:0;color:var(--ad
 .report-card .facts dt{color:var(--admin-muted)}
 /* Sistemler tablosu */
 .systems-card{overflow:hidden}
-.systems-head{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:20px 24px}
-.systems-head h2{font-size:17px;font-weight:700}
-.systems-head small{padding-left:14px;border-left:1px solid rgba(145,158,171,.24);color:var(--admin-muted);font-size:13px}
-.systems-head .primary-button{margin-left:auto}
-.systems-card .table-wrap{padding:0 0 8px}
-.systems-table th{border-bottom:0}.systems-table th:first-child,.systems-table td:first-child{padding-left:24px}.systems-table th:last-child,.systems-table td:last-child{padding-right:24px}
-.systems-table td{font-size:14px;padding:14px 16px}.systems-table tbody tr{cursor:pointer}.systems-table tbody tr:hover{background:var(--admin-hover)}.systems-table tbody tr:last-child td{border-bottom:0}
+.systems-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 20px 12px}
+.systems-head h2{font-size:15px;font-weight:600}
+.systems-head small{color:var(--admin-muted);font-size:12.5px}
+.systems-head .outline-button{margin-left:auto}
+.systems-card .table-wrap{padding:0}
+/* Sabit düzen: Sistem adı kalan genişliği alır, uzun ad … ile kısalır */
+.systems-table{table-layout:fixed}
+.systems-table th{padding:10px 14px;border-bottom:1px solid var(--admin-border);background:var(--admin-soft);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.systems-table td{padding:12px 14px;border-bottom:1px solid var(--admin-row-border);font-size:14px;overflow:hidden}
+.systems-table th:first-child,.systems-table td:first-child{padding-left:20px}.systems-table th:last-child,.systems-table td:last-child{padding-right:16px}
+.systems-table tbody tr{cursor:pointer}.systems-table tbody tr:hover{background:var(--admin-hover)}.systems-table tbody tr:last-child td{border-bottom:0}
+.sys-name{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sys-eq{width:110px}.sys-date{width:124px}.sys-status{width:160px}.sys-findings{width:100px}
+.sys-actions{width:72px;text-align:right}
+.row-icon{width:32px;height:32px;display:inline-grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--admin-text);font-size:16px;cursor:pointer}.row-icon:hover{background:var(--admin-chip);color:var(--admin-heading)}
 .system-cell{display:inline-flex;align-items:center;gap:12px}.system-cell i{color:var(--admin-accent-text);font-size:18px}.system-cell strong{font-weight:600}
 .systems-table .status-badge{display:inline-flex;align-items:center;gap:6px}
 .go-button,.systems-table .icon-button{width:34px;height:34px;color:var(--admin-accent-text)}.systems-table .icon-button:hover{color:var(--admin-accent-text);background:var(--admin-accent-soft)}
@@ -1049,10 +1130,14 @@ h2{margin:0;color:var(--admin-heading);font-size:20px}h3{margin:0;color:var(--ad
 .tabs button{display:inline-flex;align-items:center;gap:7px;padding:10px 13px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--admin-muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .tabs .type-add{align-self:center;margin-left:6px}
 .tabs button:hover{color:var(--admin-heading)}.tabs button.active{color:var(--admin-accent-text);border-bottom-color:var(--pk-yellow)}
-.picker{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-input);color:var(--admin-text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.chip span{color:var(--admin-muted);font-size:11px}.chip.active{border-color:var(--pk-accent);background:var(--admin-accent-soft);color:var(--admin-heading)}
-.chip .dot{flex-shrink:0;width:8px;height:8px}
+/* Kayıt çipleri: durum noktası + ad + "· alan / firma" */
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:34px;padding:0 12px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-card);color:var(--admin-heading);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
+.chip:hover{background:var(--admin-hover)}
+.chip.active{border-color:var(--pk-accent);background:var(--admin-accent-soft);font-weight:600}
+.chip-name,.chip-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-sub{color:var(--admin-muted);font-weight:400}
+.chip .dot{flex-shrink:0;width:8px;height:8px}.chip .dot.rapor_bekleniyor{background:var(--admin-warning-text)}
 .chip.add{border-style:dashed;background:transparent;color:var(--admin-link)}.chip.add i{font-size:11px}
 .picker-summary{margin:0 0 8px;color:var(--admin-muted);font-size:12px}.picker-summary .bad{color:var(--admin-danger-text)}
 
@@ -1162,6 +1247,8 @@ td strong{color:var(--admin-heading)}
   .page-head{flex-direction:column;gap:8px}.head-title{max-width:none}.type-pills{justify-content:flex-start;padding-top:0}
   .detail-top .top-right{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.wide{grid-column:1 / -1}
 }
+/* Genel bakışın iki kartı: dar içerikte alt alta (bilgi kutuları kısalmasın) */
+@media(max-width:1200px){.ov-top{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.info-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.info-cards{grid-template-columns:1fr}.top{grid-template-columns:minmax(0,1fr)}.detail-top .top-right{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){.detail-top .top-right{grid-template-columns:minmax(0,1fr)}h1{font-size: 22px}.systems-head small{border-left:0;padding-left:0}}
 @media(max-width:700px){

@@ -1,7 +1,7 @@
 <template>
-  <div class="modal-backdrop">
-    <section class="modal-card">
-      <div class="modal-head">
+  <div :class="embedded ? 'rd-embed' : 'modal-backdrop'">
+    <section :class="embedded ? 'rd-embed-card' : 'modal-card'">
+      <div v-if="!embedded" class="modal-head">
         <div class="title">
           <h2>Tüp Kontrol Formu Yükle</h2>
           <p>{{ context?.location_name }}<template v-if="context?.type === 'workplace' && context.company_name"> · {{ context.company_name }}</template></p>
@@ -13,7 +13,7 @@
       <!-- 1) Rapor dosyası + okuma ("Rapordan Ekipman Tanımla"dan gelindiyse okunmuş olarak açılır) -->
       <input ref="fileInput" type="file" accept="application/pdf" hidden @change="onFile" />
       <div class="rd-grid">
-        <ExpertReportSource :file="file" :disabled="busy" @pick="fileInput?.click()">
+        <ExpertReportSource v-if="!embedded" :file="file" :disabled="busy" @pick="fileInput?.click()">
           <strong>Tüp kontrol formunu seçin</strong><small>PDF · tüplerin toplu periyodik kontrol raporu</small>
         </ExpertReportSource>
 
@@ -43,6 +43,7 @@
           <div class="card-head">
             <h3>Okunan bilgileri doğrulayın</h3>
             <span class="done-chip"><PkIcon class="pi pi-check-circle" /> Okuma tamamlandı</span>
+            <slot name="actions" />
           </div>
           <p v-if="analysis.fixture" class="hint"><PkIcon class="pi pi-database" /> Test verisi kullanıldı: {{ analysis.fixture.original_file_name }} (yapay zeka çağrılmadı)</p>
           <p v-if="analysis.input === 'ocr'" class="hint warn"><PkIcon class="pi pi-image" /> Form taranmış; metin OCR ile okundu. Kaydetmeden önce değerleri kontrol edin.</p>
@@ -176,7 +177,7 @@
 
       <p v-if="error" class="error-text">{{ error }}</p>
       <div class="rd-foot">
-        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> Kaydetmeden önce rapor bilgilerini kontrol edin.</p>
+        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> {{ embedded ? 'Rapordan gelen hiçbir değişiklik siz onaylamadan kaydedilmez.' : 'Kaydetmeden önce rapor bilgilerini kontrol edin.' }}</p>
         <div class="modal-actions">
           <button class="secondary-button" type="button" :disabled="busy" @click="close">İptal</button>
           <button v-if="analysis && !analysis.bulk_duplicate" class="primary-button" type="button" :disabled="!canSave" @click="save">
@@ -213,6 +214,10 @@ const CHOICES = [{ label: 'Eşleştirme bekliyor', value: 'pending' }, { label: 
 const props = defineProps<{
   context: any
   preload?: { analysis: any; file: File } | null
+  // Rapor yükle sayfası: sayfanın sağ sütununda açılır (pencere kabuğu, başlık ve kaynak önizleme yok; mantık aynı),
+  // dosya sayfada seçilir.
+  embedded?: boolean
+  initialFile?: File | null
 }>()
 const emit = defineEmits<{ close: []; saved: [report: any] }>()
 
@@ -220,7 +225,7 @@ const { postForm, errorMessage } = useExpertApi()
 const { fixtures, fixtureLabel, loadFixtures } = useReportFixtures()
 
 const fileInput = ref<HTMLInputElement | null>(null)
-const file = ref<File | null>(props.preload?.file || null)
+const file = ref<File | null>(props.preload?.file || props.initialFile || null)
 const fixtureId = ref('')
 const analysis = ref<any>(null)
 const analyzing = ref(false)
@@ -412,6 +417,8 @@ onMounted(() => {
   if (props.preload?.analysis) load(props.preload.analysis)
   else loadFixtures()
 })
+// Rapor yükle sayfası okumayı başlatır ve durumu (okunuyor / sonuç / hata) izler.
+defineExpose({ analyze, analyzing, analysis, error })
 </script>
 
 <style scoped src="~/assets/css/rapor-yukleme.css"></style>

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import { normalizeClass } from 'vue'
-import { Activity, AlignCenter, AlignJustify, AlignLeft, ArrowDown, ArrowDownWideNarrow, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, Asterisk, AtSign, BadgeCheck, Ban, Banknote, Barcode, Bell, Book, BookUser, Bookmark, BrainCircuit, BriefcaseBusiness, Building2, Calculator, Calendar, CalendarClock, CalendarPlus, CalendarX, Camera, Car, ChartColumn, ChartLine, ChartPie, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, Circle, CircleAlert, CircleCheck, CircleDot, CircleHelp, CircleMinus, CirclePause, CirclePlus, CircleStop, CircleX, Clipboard, Clock, Cloud, CloudDownload, CloudUpload, Code, Columns3, Compass, Copy, Cpu, CreditCard, Crown, Database, Download, Ellipsis, EllipsisVertical, Eraser, Expand, ExternalLink, Eye, EyeOff, File, FileCheck, FileInput, FileOutput, FilePen, FileSpreadsheet, FileText, FileUp, Filter, FilterX, Flag, Folder, FolderOpen, Forward, Gauge, Gift, Globe, GraduationCap, Hammer, Hash, Heart, History, Hourglass, House, IdCard, Image, Images, Inbox, Info, Key, Landmark, LayoutGrid, Lightbulb, Link, List, ListChecks, LoaderCircle, Lock, LockOpen, LogIn, LogOut, Mail, Map, MapPin, Maximize2, Megaphone, Menu, MessageSquare, MessagesSquare, Minimize2, Minus, Monitor, Moon, Move, Network, Package, Palette, Paperclip, Pause, Pen, PencilLine, Percent, Phone, Play, Plus, Power, Printer, QrCode, Receipt, RefreshCw, Reply, Rewind, RotateCcw, Save, Search, Send, Server, Settings, Share2, Shield, ShoppingCart, Signpost, SkipBack, SkipForward, SlidersHorizontal, SlidersVertical, Smartphone, Sparkles, Square, SquareCheck, SquarePen, Star, Store, Sun, Table, TableProperties, Tablet, Tag, Tags, Target, ThumbsDown, ThumbsUp, Ticket, Timer, Trash2, TriangleAlert, Trophy, Truck, Undo2, Upload, User, UserCog, UserMinus, UserPlus, Users, Video, Volume2, Wallet, Warehouse, Wifi, Wrench, X, Zap, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import { Activity, AlarmClock, AlignCenter, AlignJustify, AlignLeft, ArrowDown, ArrowDownWideNarrow, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, Asterisk, AtSign, BadgeCheck, Ban, Banknote, Barcode, Bell, Book, BookUser, Bookmark, BrainCircuit, BriefcaseBusiness, Building2, Calculator, Calendar, CalendarClock, CalendarPlus, CalendarX, Camera, Car, ChartColumn, ChartLine, ChartPie, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, Circle, CircleAlert, CircleCheck, CircleDot, CircleHelp, CircleMinus, CirclePause, CirclePlus, CircleStop, CircleX, Clipboard, Clock, Cloud, CloudDownload, CloudUpload, Code, Coins, Columns3, Compass, Copy, Cpu, CreditCard, Crown, Database, Download, Ellipsis, EllipsisVertical, Eraser, Expand, ExternalLink, Eye, EyeOff, File, FileCheck, FileInput, FileOutput, FilePen, FileSpreadsheet, FileText, FileUp, Files, Filter, FilterX, Flag, FlameKindling, Folder, FolderOpen, Forward, Gauge, Gift, Globe, GraduationCap, Hammer, Hash, Heart, History, Hourglass, House, IdCard, Image, Images, Inbox, Info, Key, Landmark, LayoutGrid, Lightbulb, Link, List, ListChecks, LoaderCircle, Lock, LockOpen, LogIn, LogOut, Mail, Map, MapPin, Maximize2, Megaphone, Menu, MessageSquare, MessagesSquare, Minimize2, Minus, Monitor, Moon, Move, Network, Package, Palette, Paperclip, Pause, Pen, PencilLine, Percent, Phone, Play, Plus, Power, Printer, QrCode, Receipt, RefreshCw, Reply, Rewind, RotateCcw, Save, Search, Send, Server, Settings, Share2, Shield, ShoppingCart, Signpost, SkipBack, SkipForward, SlidersHorizontal, SlidersVertical, Smartphone, Sparkles, Square, SquareCheck, SquarePen, Star, Store, Sun, Table, TableProperties, Tablet, Tag, Tags, Target, ThumbsDown, ThumbsUp, Ticket, Timer, Trash2, TriangleAlert, Trophy, Truck, Undo2, Upload, User, UserCog, UserMinus, UserPlus, Users, Video, Volume2, Wallet, Warehouse, Wifi, Wrench, X, Zap, ZoomIn, ZoomOut } from 'lucide-vue-next'
 
 const MAP: Record<string, Component> = {
   'angle-right': ChevronRight,
@@ -45,6 +45,8 @@ const MAP: Record<string, Component> = {
   'file-word': FileText,
   'file-import': FileInput,
   'file-export': FileOutput,
+  'files': Files,
+  'alarm-clock': AlarmClock,
   'sitemap': Network,
   'check-circle': CircleCheck,
   'building': Building2,
@@ -224,6 +226,9 @@ const MAP: Record<string, Component> = {
   'ticket': Ticket,
   'pen': Pen,
   'eraser': Eraser,
+  // Rapor yükle sayfası: kalan kredi ve tüp kontrol formu
+  'coins': Coins,
+  'flame-kindling': FlameKindling,
 }
 // "pi pi-spin pi-spinner", ['pi', 'pi-check'], { 'pi pi-x': true } … → Lucide bileşeni
 const iconFor = (value: unknown) => {

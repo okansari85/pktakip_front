@@ -1,8 +1,8 @@
 <svg width="520" height="150" viewBox="0 0 520 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- PKTakip logosu (tasarım kataloğu): mavi altıgen içinde beyaz ✓ -->
-  <defs><linearGradient id="pk-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D8BF8"/><stop offset=".55" stop-color="#1A6FF4"/><stop offset="1" stop-color="#1159E6"/></linearGradient></defs>
+  <!-- PKTakip logosu (sarı-beyaz tasarım): sarı altıgen içinde koyu ✓ -->
+  <defs><linearGradient id="pk-logo" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#FFD54A"/><stop offset=".55" stop-color="#FFC107"/><stop offset="1" stop-color="#F5B400"/></linearGradient></defs>
   <path transform="translate(4 8) scale(1.18)" d="M40.5 5.5Q50 0 59.5 5.5L83.8 19.5Q93.3 25 93.3 36L93.3 64Q93.3 75 83.8 80.5L59.5 94.5Q50 100 40.5 94.5L16.2 80.5Q6.7 75 6.7 64L6.7 36Q6.7 25 16.2 19.5Z" fill="url(#pk-logo)"/>
-  <path d="M34 69L56 91L96 43" stroke="white" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="145" y="82" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="-2" fill="#FFFFFF">PKTakip</text>
+  <path d="M34 69L56 91L96 43" stroke="#0F172A" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="145" y="82" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="-2" fill="#FFFFFF"><tspan fill="#F5B400">PK</tspan>Takip</text>
   <text x="148" y="116" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#D1D5DB">Periyodik Kontrol Takip</text>
 </svg>

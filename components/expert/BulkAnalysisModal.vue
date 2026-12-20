@@ -1,8 +1,8 @@
 <template>
   <div>
-    <div v-show="!minimized" class="modal-backdrop">
-      <section class="modal-card">
-        <div class="modal-head">
+    <div v-show="!minimized" :class="embedded ? 'rd-embed' : 'modal-backdrop'">
+      <section :class="embedded ? 'rd-embed-card' : 'modal-card'">
+        <div v-if="!embedded" class="modal-head">
           <div class="title"><h2>Toplu Rapor Yükle</h2><p>{{ contextText }} · tek ekipmanlı raporlar (yangın ekipmanları hariç)</p></div>
           <ExpertReportSteps :step="saving ? 3 : items.length ? 2 : 1" />
           <div class="head-buttons">
@@ -15,7 +15,7 @@
 
         <!-- Dosyalar: çoklu seçim ya da sürükle bırak; aynı dosya listeye bir kez girer -->
         <input ref="fileInput" type="file" accept="application/pdf" multiple hidden @change="onPick" />
-        <button class="file-box" :class="{ over: dragOver }" type="button" @click="fileInput?.click()" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="onDrop">
+        <button v-if="!embedded" class="file-box" :class="{ over: dragOver }" type="button" @click="fileInput?.click()" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false" @drop.prevent="onDrop">
           <PkIcon class="pi pi-file-pdf" />
           <span>
             <strong>{{ items.length ? 'Rapor ekle' : 'Periyodik kontrol raporlarını seçin ya da buraya sürükleyin' }}</strong>
@@ -123,7 +123,8 @@
               <option v-for="area in areas" :key="area.id" :value="area.id">{{ areaText(area) }}</option>
             </select>
           </label>
-          <button class="secondary-button" type="button" @click="minimized = true">Küçült</button>
+          <!-- Sayfada (embedded) küçültme yok: aynı yerde "Kapat" (X ile aynı: okuma / kaydedilmemiş okuma varsa sorar) -->
+          <button class="secondary-button" type="button" @click="embedded ? close() : (minimized = true)">{{ embedded ? 'Kapat' : 'Küçült' }}</button>
           <button class="primary-button" type="button" :disabled="!selectedRows.length || saving" @click="saveSelected"><PkIcon :class="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" /> {{ saving ? 'Kaydediliyor...' : `Seçilenleri kaydet (${selectedRows.length})` }}</button>
         </div>
       </section>
@@ -173,6 +174,9 @@ const props = defineProps<{
   workplaces: { id: number; company_name: string }[]
   // Sayfadaki ekipman listesi (çalışma alanının): satırdaki "Diğer" seçenekleri.
   equipment: any[]
+  // Rapor yükle sayfası: sayfanın içinde açılır (pencere kabuğu, başlık, dosya kutusu ve küçültme yok); dosyalar sayfadan
+  // addFiles ile gelir, okuma start ile başlar. Okuma, kayıt ve çıkış soruları aynı.
+  embedded?: boolean
 }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
@@ -653,6 +657,8 @@ onBeforeUnmount(() => {
   alive = false
   window.removeEventListener('beforeunload', onBeforeUnload)
 })
+// Rapor yükle sayfası: dosyaları verir, okumayı başlatır / durdurur, okunurken dosya listesini ve ilerlemeyi gösterir.
+defineExpose({ addFiles, start, items, running, stopRequested, readPercent, doneCount })
 </script>
 
 <style scoped src="~/assets/css/rapor-yukleme.css"></style>

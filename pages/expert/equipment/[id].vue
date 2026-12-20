@@ -588,7 +588,12 @@ onMounted(() => {
   // Uygulama içinden gelindiyse önceki sayfanın adresi (vue-router geçmiş kaydı).
   const back = window.history.state?.back
   backPath.value = typeof back === 'string' && back.startsWith('/expert') ? back : null
-  load()
+  // Ekipmanlar listesindeki ⋯ › Düzenle (?duzenle=1): Bilgileri düzenle penceresi açık gelir; adresten silinir (yenileyince yeniden açılmasın).
+  load().then(() => {
+    if (!route.query.duzenle || !equipment.value) return
+    router.replace({ query: { ...route.query, duzenle: undefined } })
+    startEdit()
+  })
   loadWorkplaces()
   loadNames()
 })

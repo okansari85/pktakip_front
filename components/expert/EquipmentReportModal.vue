@@ -1,7 +1,7 @@
 <template>
-  <div class="modal-backdrop">
-    <section class="modal-card">
-      <div class="modal-head">
+  <div :class="embedded ? 'rd-embed' : 'modal-backdrop'">
+    <section :class="embedded ? 'rd-embed-card' : 'modal-card'">
+      <div v-if="!embedded" class="modal-head">
         <div class="title"><h2>Yeni Periyodik Kontrol Raporu Yükle</h2><p>{{ equipment.name || equipment.type?.name }}<template v-if="equipment.code"> · Ekipman no {{ equipment.code }}</template></p></div>
         <ExpertReportSteps :step="saving ? 3 : file && formVisible ? 2 : 1" />
         <button class="close-button" type="button" @click="close"><PkIcon class="pi pi-times" /></button>
@@ -10,7 +10,7 @@
       <!-- Rapor dosyası (her iki yolda da zorunlu: dijital arşiv) -->
       <input ref="fileInput" type="file" accept="application/pdf,image/jpeg,image/png" hidden @change="onFile" />
       <div class="rd-grid">
-        <div class="rd-left">
+        <div v-if="!embedded" class="rd-left">
           <ExpertReportSource :file="file" :disabled="busy" @pick="fileInput?.click()">
             <strong>Rapor dosyasını seçin</strong><small>PDF, JPG ya da PNG · en fazla 50 MB</small>
           </ExpertReportSource>
@@ -20,9 +20,10 @@
           <div class="card-head">
             <h3>{{ mode === 'ai' && analysis ? 'Okunan bilgileri doğrulayın' : 'Rapor bilgileri' }}</h3>
             <span v-if="mode === 'ai' && analysis" class="done-chip"><PkIcon class="pi pi-check-circle" /> Okuma tamamlandı</span>
+            <slot name="actions" />
           </div>
 
-          <div class="mode">
+          <div v-if="!embedded" class="mode">
             <button type="button" :class="{ active: mode === 'manual' }" :disabled="busy" @click="setMode('manual')"><PkIcon class="pi pi-pencil" /> Elle doldur</button>
             <button type="button" :class="{ active: mode === 'ai' }" :disabled="busy" @click="setMode('ai')"><PkIcon class="pi pi-sparkles" /> Yapay zeka ile analiz et</button>
           </div>
@@ -201,7 +202,7 @@
       </div>
 
       <div class="rd-foot">
-        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> Kaydetmeden önce rapor bilgilerini kontrol edin.</p>
+        <p class="note-bar"><PkIcon class="pi pi-info-circle" /> {{ embedded ? 'Rapordan gelen hiçbir değişiklik siz onaylamadan kaydedilmez.' : 'Kaydetmeden önce rapor bilgilerini kontrol edin.' }}</p>
         <div class="modal-actions">
           <button class="secondary-button" type="button" :disabled="busy" @click="close">İptal</button>
           <button v-if="formVisible" class="primary-button" type="button" :disabled="busy || !canSave" @click="save"><PkIcon :class="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" /> {{ saving ? 'Kaydediliyor...' : 'Onayla ve kaydet' }}</button>
@@ -221,6 +222,9 @@ const props = defineProps<{
   preload?: { analysisId: string; file: File } | null
   // Rapordan yeni ekipman: ekipman henüz yok; "Kaydet"te ekipman ve rapor birlikte oluşturulur.
   draft?: Record<string, any> | null
+  // Rapor yükle sayfası: sayfanın sağ sütununda açılır (pencere kabuğu, başlık, kaynak önizleme ve elle / yapay zeka seçimi
+  // yok; okuma preload ile gelir, mantık aynı).
+  embedded?: boolean
 }>()
 const emit = defineEmits<{ close: []; saved: [equipment: any] }>()
 
@@ -420,6 +424,10 @@ const save = async () => {
     error.value = errorMessage(e, 'Rapor kaydedilemedi.')
   } finally { saving.value = false }
 }
+
+// Rapor yükle sayfası: okuma (aynı rapor daha önce yüklendiyse çıkışta sorulmaz) ve güncel dosya ("Başka rapor seç" sonrası
+// "Raporu aç" bu dosyayı açar).
+defineExpose({ analysis, file })
 </script>
 
 <style scoped src="~/assets/css/rapor-yukleme.css"></style>

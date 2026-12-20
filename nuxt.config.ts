@@ -1,10 +1,17 @@
 import Aura from '@primevue/themes/aura'
 import { definePreset } from '@primevue/themes'
 
-// PrimeVue birincil rengi = Behance CRM paletinin birincil mavisi (onay kutusu, ilerleme çubuğu, seçim düğmesi, sayfalama).
+// PrimeVue birincil rengi = sarı (onay kutusu, ilerleme çubuğu, seçim düğmesi, sayfalama). Sarı zemin üstünde yazı koyu;
+// seçili satır (highlight) açık sarı zemin + koyu sarı yazı.
 const PKTakipTheme = definePreset(Aura, {
   semantic: {
-    primary: { 50: '#eef3ff', 100: '#d6e2ff', 200: '#adc6ff', 300: '#6b97ff', 400: '#3d6dff', 500: '#0047ff', 600: '#003de0', 700: '#0030b8', 800: '#002590', 900: '#001a73', 950: '#000f47' }
+    primary: { 50: '#fffbeb', 100: '#fff6d6', 200: '#ffecb0', 300: '#ffe082', 400: '#ffd54a', 500: '#ffc107', 600: '#f5b400', 700: '#b38600', 800: '#7a5b00', 900: '#5c4400', 950: '#3d2d00' },
+    colorScheme: {
+      light: {
+        primary: { color: '{primary.500}', contrastColor: '#0f172a', hoverColor: '{primary.400}', activeColor: '{primary.600}' },
+        highlight: { background: '{primary.100}', focusBackground: '{primary.200}', color: '{primary.800}', focusColor: '{primary.900}' }
+      }
+    }
   }
 })
 
@@ -13,13 +20,14 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   // Oturum localStorage'da tutulduğu için sunucu kullanıcıyı bilemez; panel SPA olarak çalışır.
   ssr: false,
-  // Yazı tipi: Public Sans (Behance CRM tasarımındaki yuvarlak, sade grotesk).
+  // Yazı tipi: Inter (sarı-beyaz tasarım). Sekme simgesi: sarı altıgen logo.
   app: {
     head: {
       link: [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap' }
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
       ]
     }
   },

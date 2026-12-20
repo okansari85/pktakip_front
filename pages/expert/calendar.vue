@@ -359,11 +359,11 @@ const onPlanDeleted = () => {
 .cal-sum-text strong{color:var(--admin-heading);font-size:28px;font-weight:700;line-height:1.15}.cal-sum-text small{color:var(--admin-muted);font-size:14px}
 .cal-sum-row > .pi{color:var(--admin-muted);font-size:13px}
 .cal-sum-note,.cal-sum-next{display:flex;align-items:center;gap:10px;margin:0;padding:12px 0;border-top:1px dashed rgba(145,158,171,.24);color:var(--admin-text);font-size:14px}
-.cal-sum-next{color:var(--admin-heading);font-weight:600}.cal-sum-next i{color:var(--pk-accent)}
+.cal-sum-next{color:var(--admin-heading);font-weight:600}.cal-sum-next i{color:var(--admin-accent-text)}
 .cal-sum-alert{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:var(--admin-danger-bg);color:var(--admin-danger-text);font-size:14px;font-weight:600}
 .card.cal-day{display:flex;flex-direction:column;gap:12px;padding:24px}
 .cal-day-head{display:flex;align-items:center;gap:12px}
-.cal-day-head i{color:var(--pk-accent);font-size:18px}
+.cal-day-head i{color:var(--admin-accent-text);font-size:18px}
 .cal-day-head h3{margin:0;color:var(--admin-heading);font-size:17px;font-weight:700}
 .cal-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;line-height:20px}
 .cal-pill.warn{background:var(--admin-warning-bg);color:var(--admin-warning-text)}.cal-pill.bad{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
@@ -375,7 +375,7 @@ const onPlanDeleted = () => {
 .cal-day-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
 .cal-day-actions > *{flex:1}
 .cal-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:transparent;color:var(--admin-heading);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.cal-secondary:hover{background:rgba(145,158,171,.08)}.cal-secondary i{color:var(--pk-accent)}
+.cal-secondary:hover{background:rgba(145,158,171,.08)}.cal-secondary i{color:var(--admin-accent-text)}
 /* Alt sıra: hafta ve geciken kontrol grupları */
 .cal-bottom{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px}
 .card.cal-week,.card.cal-late{display:flex;flex-direction:column;gap:16px;padding:24px}
@@ -405,7 +405,7 @@ const onPlanDeleted = () => {
 .cal-scope{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;color:var(--admin-muted);font-size:13px}
 .cal-scope i{color:var(--admin-muted)}.cal-scope strong{color:var(--admin-heading)}
 .cal-late-head{display:flex;align-items:center;gap:12px}
-.cal-late-head i{color:var(--pk-accent);font-size:18px}
+.cal-late-head i{color:var(--admin-accent-text);font-size:18px}
 .cal-late-head h3{margin:0;color:var(--admin-heading);font-size:17px;font-weight:700}
 .cal-late-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:14px;width:100%;padding:12px 0;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
 .cal-late-row + .cal-late-row{border-top:1px dashed rgba(145,158,171,.24)}
