@@ -4,77 +4,91 @@
     <div v-else-if="loadError" class="card state error-text">{{ loadError }}</div>
 
     <template v-else-if="equipment">
-      <!-- Üst sıra: başlık ve ekipman kartı, açık bulgular / kontrol geçmişi / karekod -->
-      <div class="top">
-        <div class="top-left">
+      <!-- Üst: sayfa yolu, ad + durum, altında marka model; sağda Rapor yükle / Kontrol planla -->
+      <header class="page-head">
+        <div class="head-title">
           <nav class="crumb" aria-label="Sayfa yolu">
             <PkIcon class="pi pi-home" aria-hidden="true" />
             <a href="/expert/equipment" @click.prevent="goBack">{{ backLabel }}</a>
             <PkIcon class="pi pi-angle-right" aria-hidden="true" />
             <strong>{{ title }}</strong>
           </nav>
-          <h1>Ekipman detayı</h1>
-          <p class="lead">Ekipman bilgilerini görüntüleyin, kontrolleri ve bulguları yönetin.</p>
-
-          <section class="card info-card">
-            <a href="/expert/equipment" class="back-link" @click.prevent="goBack"><PkIcon class="pi pi-arrow-left" /> {{ backText }}</a>
-            <div class="title-row">
-              <h2>{{ title }}</h2>
-              <div class="title-chips">
-                <span class="status-chip" :class="equipment.status"><PkIcon :class="STATUS_ICONS[equipment.status] || 'pi pi-info-circle'" /> {{ STATUS_LABELS[equipment.status] }}</span>
-                <span class="active-pill" :class="{ passive: !equipment.is_active }"><span class="dot" /> {{ equipment.is_active ? 'Aktif' : 'Pasif' }}</span>
-              </div>
-            </div>
-            <p v-if="modelText || equipment.variant" class="model">{{ modelText }}<span v-if="equipment.variant" class="tag" :title="equipment.type?.variant_label || 'Etiket'">{{ equipment.variant }}</span></p>
-            <dl class="facts">
-              <div><dt><PkIcon class="pi pi-hashtag" /> Ekipman no</dt><dd>{{ equipment.code || '—' }}</dd></div>
-              <!-- Konum: firma (işyeri adı varsa "Ad · Firma"); altında varsa birim, alan ve bulunduğu yer -->
-              <div><dt><PkIcon class="pi pi-map-marker" /> Konum</dt><dd>{{ workplaceText }}<small v-if="placeText">{{ placeText }}</small></dd></div>
-              <div><dt><PkIcon class="pi pi-exclamation-triangle" /> Son kontrol</dt><dd>{{ formatDate(equipment.last_control_date) }}</dd></div>
-              <div><dt><PkIcon class="pi pi-calendar" /> Gelecek kontrol</dt><dd>{{ formatDate(equipment.next_control_date) }}</dd></div>
-            </dl>
-            <span v-if="equipment.is_active && equipment.days_left !== null && equipment.days_left !== undefined" class="due-pill" :class="daysKey(equipment.days_left)"><PkIcon class="pi pi-calendar" /> {{ dueText(equipment.days_left) }}</span>
-            <button class="primary-button" type="button" @click="startEdit"><PkIcon class="pi pi-pencil" /> Bilgileri düzenle</button>
-          </section>
+          <div class="title-line">
+            <h1>{{ title }}</h1>
+            <span class="status-chip" :class="equipment.status"><span class="dot" /> {{ STATUS_LABELS[equipment.status] }}</span>
+            <span class="active-pill" :class="{ passive: !equipment.is_active }"><span class="dot" /> {{ equipment.is_active ? 'Aktif' : 'Pasif' }}</span>
+          </div>
+          <p v-if="modelText || equipment.variant" class="model">{{ modelText }}<span v-if="equipment.variant" class="tag" :title="equipment.type?.variant_label || 'Etiket'">{{ equipment.variant }}</span></p>
         </div>
+        <div v-if="!equipment.is_active" class="head-actions">
+          <span class="bound-note"><PkIcon class="pi pi-info-circle" /> Pasif ekipmana kontrol eklenmez; önce aktife alın.</span>
+        </div>
+        <!-- Tesisata bağlı ekipman: kontrolü tesisat raporundan gelir, rapor ve rapor bekleniyor tesisatta girilir -->
+        <div v-else-if="equipment.installation" class="head-actions">
+          <span class="bound-note"><PkIcon class="pi pi-info-circle" /> Kontrolü {{ equipment.installation.name }} raporundan gelir.</span>
+          <NuxtLink class="outline-button" to="/expert/installations">{{ equipment.installation.name }} <PkIcon class="pi pi-arrow-right" /></NuxtLink>
+          <button class="primary-button" type="button" @click="planOpen = true"><PkIcon class="pi pi-plus" /> Kontrol planla</button>
+        </div>
+        <div v-else class="head-actions">
+          <!-- Rapor bekleniyor: katalogda yok, gizli (SHOW_PENDING_BUTTON); listede satırın "Diğer işlemler" menüsünde -->
+          <button v-if="SHOW_PENDING_BUTTON" class="outline-button" type="button" @click="pendingOpen = true"><PkIcon class="pi pi-hourglass" /> Rapor bekleniyor</button>
+          <button v-tooltip.bottom="'Yeni periyodik kontrol raporu yükleyin.'" class="outline-button" type="button" @click="reportOpen = true"><PkIcon class="pi pi-upload" /> Rapor yükle</button>
+          <button class="primary-button" type="button" @click="planOpen = true"><PkIcon class="pi pi-plus" /> Kontrol planla</button>
+        </div>
+      </header>
 
-        <div class="top-right">
-          <!-- Son raporun bulguları (listedeki "N bulgu" ile aynı); tümü aşağıdaki Bulgular sekmesinde -->
-          <section class="card side-card">
-            <header>
-              <PkIcon class="pi pi-exclamation-triangle warn-icon" />
-              <h3>Açık bulgular</h3>
-              <span class="count-badge" :class="{ none: !findings.length }">{{ findings.length }}</span>
+      <!-- Ortada açık bulgular (3B modeli olan türde üstte 3B görünüm); sağda bilgiler ve karekod -->
+      <div class="overview">
+        <div class="overview-grid" :class="{ 'has-3d': show3d }">
+          <section class="card findings-card">
+            <header class="findings-head">
+              <h2>Açık bulgular</h2>
+              <span class="count-badge" :class="{ none: !openFindings.length }">{{ openFindings.length }}</span>
+              <small v-if="show3d" class="drag-hint">Sürükleyerek çevirebilirsiniz</small>
             </header>
-            <ul v-if="findings.length" class="finding-list">
-              <li v-for="(finding, index) in findings.slice(0, 2)" :key="index"><span class="dot" /> <span class="clamp">{{ finding }}</span></li>
-            </ul>
-            <p v-else class="muted">Açık bulgu yok.</p>
-            <button v-if="findings.length" class="link-button" type="button" @click="showTab('findings')">Tüm bulgular <PkIcon class="pi pi-angle-right" /></button>
+            <ExpertEquipment3D v-if="show3d" :slug="equipment.type.slug" :bulgular="sceneFindings" :vurgu="highlightedFinding" @sec="selectedFinding = $event" @yuklenemedi="scene3dFailed = true" />
+            <template v-if="openFindings.length">
+              <!-- İlk iki bulgu; yeri belli olana gelince / tıklayınca 3B'de parçası kırmızı. Tümü aşağıdaki Bulgular sekmesinde. -->
+              <ul class="open-rows">
+                <li
+                  v-for="(finding, index) in openFindings.slice(0, 2)" :key="finding.id"
+                  :class="{ marked: isMarked(finding), active: isMarked(finding) && highlightedFinding === index }"
+                  @mouseenter="hoverFinding(index)" @mouseleave="hoverFinding(null)" @click="toggleFinding(index)"
+                >
+                  <span class="no">{{ finding.no }}</span>
+                  <div class="finding-text"><b v-if="finding.label">{{ finding.label }}</b><span class="clamp">{{ finding.text }}</span></div>
+                </li>
+              </ul>
+              <button class="all-link" type="button" @click="showTab('findings')">Tüm bulgular <PkIcon class="pi pi-angle-right" /></button>
+            </template>
+            <p v-else class="muted empty-note">Açık bulgu yok.</p>
           </section>
 
-          <section class="card side-card">
-            <header><PkIcon class="pi pi-history accent-icon" /><h3>Kontrol geçmişi</h3></header>
-            <ol v-if="equipment.inspections?.length" class="timeline">
-              <li v-for="inspection in equipment.inspections.slice(0, 3)" :key="inspection.id">
-                <strong>{{ formatDate(inspection.control_date) }}</strong>
-                <span>Periyodik kontrol</span>
-                <span class="status-badge" :class="inspection.status">{{ STATUS_LABELS[inspection.status] }}</span>
-              </li>
-            </ol>
-            <p v-else class="muted">Henüz kontrol kaydı yok.</p>
-          </section>
+          <aside class="side">
+            <section class="card info-card">
+              <h3>Bilgiler</h3>
+              <dl class="facts">
+                <div><dt>Ekipman no</dt><dd>{{ equipment.code || '—' }}</dd></div>
+                <!-- Konum: firma (işyeri adı varsa "Ad · Firma"); altında varsa birim, alan ve bulunduğu yer -->
+                <div><dt>Konum</dt><dd>{{ workplaceText }}<small v-if="placeText">{{ placeText }}</small></dd></div>
+                <div><dt>Son kontrol</dt><dd>{{ formatDate(equipment.last_control_date) }}</dd></div>
+                <div><dt>Gelecek kontrol</dt><dd>{{ formatDate(equipment.next_control_date) }}</dd></div>
+              </dl>
+              <div v-if="dueDays !== null" class="due-box" :class="daysKey(dueDays)">
+                <b>{{ dueDays === 0 ? 'Bugün' : Math.abs(dueDays) }}</b><span v-if="dueDays !== 0">{{ dueDays > 0 ? 'gün kaldı' : 'gün geçti' }}</span>
+              </div>
+              <button class="primary-button" type="button" @click="startEdit"><PkIcon class="pi pi-pencil" /> Bilgileri düzenle</button>
+            </section>
 
-          <!-- Karekod hep hazır (ekipman sayfasının adresi); yazdırma / PNG için etiket penceresi -->
-          <section class="card side-card qr-card">
-            <header><PkIcon class="pi pi-qrcode accent-icon" /><h3>Karekod</h3></header>
-            <div class="qr-body">
+            <!-- Karekod hep hazır (ekipman sayfasının adresi); yazdırma / PNG için etiket penceresi -->
+            <section class="card qr-card">
+              <h3>Karekod</h3>
               <button class="qr-image" type="button" title="Etiketi yazdır / indir" aria-label="Etiketi yazdır / indir" @click="qrOpen = true">
-                <QrcodeVue :value="qrUrl" :size="96" level="M" render-as="svg" :margin="1" />
+                <QrcodeVue :value="qrUrl" :size="72" level="M" render-as="svg" :margin="1" />
               </button>
-              <button class="soft-button" type="button" @click="qrOpen = true"><PkIcon class="pi pi-print" /> Etiketi yazdır</button>
-            </div>
-          </section>
+              <button class="outline-button" type="button" @click="qrOpen = true"><PkIcon class="pi pi-print" /> Etiketi yazdır</button>
+            </section>
+          </aside>
         </div>
       </div>
 
@@ -92,24 +106,9 @@
       <section ref="tabsCard" class="card tabs-card">
         <div class="tabs-row">
           <div class="tabs" role="tablist">
-            <button type="button" role="tab" :aria-selected="listTab === 'checks'" :class="{ active: listTab === 'checks' }" @click="listTab = 'checks'"><PkIcon class="pi pi-clipboard" /> Kontroller</button>
-            <button type="button" role="tab" :aria-selected="listTab === 'findings'" :class="{ active: listTab === 'findings' }" @click="listTab = 'findings'"><PkIcon class="pi pi-exclamation-triangle" /> Bulgular</button>
-            <button type="button" role="tab" :aria-selected="listTab === 'docs'" :class="{ active: listTab === 'docs' }" @click="listTab = 'docs'"><PkIcon class="pi pi-file" /> Belgeler</button>
-          </div>
-          <div v-if="!equipment.is_active" class="history-actions">
-            <span class="bound-note"><PkIcon class="pi pi-info-circle" /> Pasif ekipmana kontrol eklenmez; önce aktife alın.</span>
-          </div>
-          <!-- Tesisata bağlı ekipman: kontrolü tesisat raporundan gelir, rapor ve rapor bekleniyor tesisatta girilir -->
-          <div v-else-if="equipment.installation" class="history-actions">
-            <span class="bound-note"><PkIcon class="pi pi-info-circle" /> Kontrolü {{ equipment.installation.name }} raporundan gelir.</span>
-            <NuxtLink class="outline-button" to="/expert/installations">{{ equipment.installation.name }} <PkIcon class="pi pi-arrow-right" /></NuxtLink>
-            <button class="primary-button" type="button" @click="planOpen = true"><PkIcon class="pi pi-plus" /> Kontrol planla</button>
-          </div>
-          <div v-else class="history-actions">
-            <!-- Rapor bekleniyor: katalogda yok, gizli (SHOW_PENDING_BUTTON); listede satırın "Diğer işlemler" menüsünde -->
-            <button v-if="SHOW_PENDING_BUTTON" class="outline-button" type="button" @click="pendingOpen = true"><PkIcon class="pi pi-hourglass" /> Rapor bekleniyor</button>
-            <button v-tooltip.bottom="'Yeni periyodik kontrol raporu yükleyin.'" class="outline-button" type="button" @click="reportOpen = true"><PkIcon class="pi pi-upload" /> Rapor yükle</button>
-            <button class="primary-button" type="button" @click="planOpen = true"><PkIcon class="pi pi-plus" /> Kontrol planla</button>
+            <button type="button" role="tab" :aria-selected="listTab === 'checks'" :class="{ active: listTab === 'checks' }" @click="listTab = 'checks'">Kontroller</button>
+            <button type="button" role="tab" :aria-selected="listTab === 'findings'" :class="{ active: listTab === 'findings' }" @click="listTab = 'findings'">Bulgular</button>
+            <button type="button" role="tab" :aria-selected="listTab === 'docs'" :class="{ active: listTab === 'docs' }" @click="listTab = 'docs'">Belgeler</button>
           </div>
         </div>
 
@@ -327,6 +326,7 @@
 
 <script setup lang="ts">
 import QrcodeVue from 'qrcode.vue'
+import { MODEL_PARCALARI } from '~/lib/ekipman3b/parcalar'
 
 // Karekod: sağdaki Karekod kartında hep görünür; etiket penceresi yazdırma / PNG için.
 const qrOpen = ref(false)
@@ -350,7 +350,6 @@ const { get, post, patch, postForm, del, getBlob, errorMessage } = useExpertApi(
 const backPath = ref<string | null>(null)
 const backLabel = computed(() => backPath.value?.startsWith('/expert/installations') ? 'Tesisatlar'
   : backPath.value?.startsWith('/expert/settings/analyses') ? 'Analiz geçmişi' : 'Ekipmanlar')
-const backText = computed(() => ({ Tesisatlar: 'Tesisatlara dön', 'Analiz geçmişi': 'Analiz geçmişine dön' } as Record<string, string>)[backLabel.value] || 'Ekipmanlara dön')
 const goBack = () => { if (backPath.value) router.back(); else navigateTo('/expert/equipment') }
 const { groups, load: loadWorkplaces } = useMyWorkplaces()
 
@@ -363,14 +362,44 @@ const formatDate = (value?: string | null) => value ? new Intl.DateTimeFormat('t
 const formatDateTime = (value?: string | null) => value ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—'
 const daysText = (days: number | null) => days === null || days === undefined ? '—' : days < 0 ? `${-days} gün geçti` : days === 0 ? 'Bugün' : `${days} gün`
 const daysKey = (days: number | null) => days === null || days === undefined ? '' : days < 0 ? 'overdue' : days <= 30 ? 'soon' : 'ok'
-const dueText = (days: number) => days < 0 ? `${-days} gün geçti` : days === 0 ? 'Bugün' : `${days} gün kaldı`
+// Bilgiler kartındaki kalan gün kutusu: yalnız aktif ekipmanda (pasif ekipman kalan gün hesabına girmez).
+const dueDays = computed<number | null>(() => equipment.value?.is_active && typeof equipment.value?.days_left === 'number' ? equipment.value.days_left : null)
 
 // --- Ekipman kartı: ad + no, marka model, konumun alt satırı (birim, alan, bulunduğu yer) ---
 const title = computed(() => [equipment.value?.name || equipment.value?.type?.name, equipment.value?.code].filter(Boolean).join(' '))
 const modelText = computed(() => [equipment.value?.brand, equipment.value?.model].filter(Boolean).join(' '))
 const placeText = computed(() => [currentUnit.value?.name, currentArea.value?.label, equipment.value?.place].filter(Boolean).join(' · '))
-// Son raporun bulguları (Açık bulgular kartı ve Bulgular sekmesi); Belgeler: kontrollerin rapor dosyaları.
+// Son raporun bulguları (Bulgular sekmesi); Belgeler: kontrollerin rapor dosyaları.
 const findings = computed<string[]>(() => equipment.value?.findings || [])
+
+// --- Açık bulgular kartı ---
+// Backend open_findings [{ id, text, parts, status }]: parts 3B modeldeki parça anahtarları; boşsa yeri belirtilemeyen bulgu
+// (3B'de işaret yok, listede durur). open_findings gelmezse (eski cevap) son raporun bulguları, yerleri yok.
+const partNames = computed<Record<string, string>>(() => MODEL_PARCALARI[equipment.value?.type?.slug] || {})
+const openFindings = computed(() => {
+  const list: any[] = Array.isArray(equipment.value?.open_findings) ? equipment.value.open_findings : findings.value.map(text => ({ text, parts: null }))
+  return list.map((finding, index) => {
+    const parts: string[] = (Array.isArray(finding.parts) ? finding.parts : []).filter((key: string) => partNames.value[key])
+    return { id: finding.id ?? index, no: index + 1, text: finding.text, parts, label: parts.map(key => partNames.value[key]).join(', ') }
+  })
+})
+// 3B görünüm: türün modeli varsa ve en az bir bulgunun yeri belliyse (WebGL kurulamazsa yalnız satırlar kalır).
+const scene3dFailed = ref(false)
+const show3d = computed(() => !scene3dFailed.value && openFindings.value.some(finding => finding.parts.length > 0))
+const sceneFindings = computed(() => openFindings.value.map(finding => ({ no: finding.no, parts: finding.parts })))
+const isMarked = (finding: { parts: string[] }) => show3d.value && finding.parts.length > 0
+// Satırın üzerine gelince / tıklayınca (ya da 3B'de karta tıklayınca) o bulgunun parçası 3B'de kırmızı.
+const hoveredFinding = ref<number | null>(null)
+const selectedFinding = ref<number | null>(null)
+const highlightedFinding = computed(() => hoveredFinding.value ?? selectedFinding.value)
+const hoverFinding = (index: number | null) => { hoveredFinding.value = index !== null && isMarked(openFindings.value[index]!) ? index : null }
+// Tıklama seçimi açar / kapatır; üzerine gelme vurgusu da biter (telefonda dokunma "üzerinde" kalır, ikinci dokunuş kapatabilsin).
+const toggleFinding = (index: number) => {
+  if (!isMarked(openFindings.value[index]!)) return
+  hoveredFinding.value = null
+  selectedFinding.value = selectedFinding.value === index ? null : index
+}
+watch(openFindings, () => { hoveredFinding.value = null; selectedFinding.value = null })
 
 const reportFiles = computed(() => (equipment.value?.inspections || []).filter((inspection: any) => inspection.has_report))
 
@@ -600,70 +629,83 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.profile-page { margin: 0 auto; display: grid; gap: 24px; }
+.profile-page { margin: 0 auto; display: grid; gap: 20px; }
 .card{background:var(--admin-card);border:0;border-radius:var(--pk-radius);min-width:0;box-shadow:var(--pk-card-shadow)}
 .state{padding:50px 20px;text-align:center;color:var(--admin-muted);font-size:14px}
-/* Üst sıra: başlık + ekipman kartı, yan kartlar */
-.top{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:24px;align-items:start}
+/* Üst: sayfa yolu, ad + durum, marka model; sağda işlemler */
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.head-title{flex:1 1 360px;min-width:0}
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--admin-muted);font-size:13px}
 .crumb a{color:var(--admin-muted)}.crumb a:hover{color:var(--admin-heading)}
 .crumb strong{color:var(--admin-heading);font-weight:600}.crumb .pi-angle-right{font-size:11px}
-h1{margin:0;color:var(--admin-heading);font-size: 24px;font-weight: 700;line-height:1.15;letter-spacing: 0}.lead{margin:7px 0 0;color:var(--admin-muted);font-size:15px}
+.title-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+h1{margin:0;color:var(--admin-heading);font-size: 24px;font-weight: 700;line-height:1.2;letter-spacing: 0;overflow-wrap:anywhere}
 h2{margin:0;color:var(--admin-heading);font-size:18px}
 h3{margin:0;color:var(--admin-heading);font-size:17px;font-weight:700}
-.info-card{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding:24px}
-.back-link{display:inline-flex;align-items:center;gap:9px;width:max-content;color:var(--admin-heading);font-size:15px;font-weight:600;text-decoration:none}.back-link:hover{color:var(--admin-accent-text)}
-.title-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:6px}
-.title-row h2{font-size:24px;font-weight:700;overflow-wrap:anywhere}
-.title-chips{display:flex;flex-wrap:wrap;gap:8px}
-.status-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;background:var(--admin-chip);color:var(--admin-muted);font-size:12px;font-weight:700;white-space:nowrap}
-.status-chip.uygun{background:var(--admin-success-bg);color:var(--admin-success-text)}.status-chip.uygun_degil{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
+.status-chip,.active-pill{flex:none;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--admin-chip);color:var(--admin-muted);font-size:12px;font-weight:600;white-space:nowrap}
+.status-chip .dot,.active-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.status-chip.uygun,.active-pill{background:var(--admin-success-bg);color:var(--admin-success-text)}
+.status-chip.uygun_degil{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
 .status-chip.rapor_bekleniyor{background:var(--admin-warning-bg);color:var(--admin-warning-text)}
-.active-pill{flex:none;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;background:var(--admin-success-bg);color:var(--admin-success-text);font-size:12px;font-weight:700}
-.active-pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
 .active-pill.passive{background:var(--admin-chip);color:var(--admin-muted)}
-.model{margin:-6px 0 0;color:var(--admin-heading);font-size:18px;font-weight:700}
-.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;border:1px solid var(--admin-border);background:var(--admin-soft);color:var(--admin-text);font-size:12px;font-weight:700;vertical-align:middle}
-.facts{display:grid;margin:0;border-top:1px dashed rgba(145,158,171,.24)}
-.facts > div{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px dashed rgba(145,158,171,.24)}
-.facts > div:last-child{border-bottom:0}
-.facts dt{display:flex;align-items:center;gap:12px;color:var(--admin-text);font-size:14px;white-space:nowrap}
-.facts dt i{width:18px;color:var(--admin-heading);font-size:16px;text-align:center}
-.facts div:nth-child(3) dt i{color:var(--admin-warning-text)}
-.facts dd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin:0;color:var(--admin-heading);font-size:15px;font-weight:700;text-align:right;overflow-wrap:anywhere}
-.facts dd small{color:var(--admin-muted);font-size:12px;font-weight:500}
-.due-pill{align-self:center;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:8px;background:var(--admin-chip);color:var(--admin-text);font-size:16px;font-weight:700}
-.due-pill.soon,.due-pill.ok{background:var(--admin-warning-bg);color:var(--admin-warning-text)}.due-pill.overdue{background:var(--admin-danger-bg);color:var(--admin-danger-text)}
-.info-card .primary-button{width:100%;min-height:46px;font-size:15px}
-/* Yan kartlar: geniş ekranda üç kart yan yana */
-.top-right{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;margin-top:30px}
-.side-card{display:grid;gap:12px;padding:24px}
-.side-card header{display:flex;align-items:center;gap:12px}
-.side-card header i{font-size:20px}.warn-icon{color:var(--admin-warning-text)}.accent-icon{color:var(--admin-accent-text)}
-.count-badge{margin-left:auto;min-width:28px;padding:2px 8px;border-radius:6px;background:var(--admin-danger-bg);color:var(--admin-danger-text);font-size:12px;font-weight:700;text-align:center}
+.model{margin:6px 0 0;color:var(--admin-muted);font-size:14px}
+.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:6px;background:var(--admin-chip);color:var(--admin-heading);font-size:12px;font-weight:600}
+.head-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto}
+.bound-note{display:inline-flex;align-items:center;gap:6px;color:var(--admin-muted);font-size:13px}
+/* Orta: açık bulgular kartı + sağ sütun (bilgiler, karekod). Genişlik kutunun kendisine göre (sol menü açık / dar) */
+.overview{container-type:inline-size}
+.overview-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.side{display:grid;gap:20px;align-content:start;min-width:0}
+.findings-card{overflow:hidden}
+.findings-head{display:flex;align-items:center;gap:10px;padding:16px 20px 14px}
+.findings-head h2{font-size:15px;font-weight:700}
+.count-badge{min-width:22px;height:22px;padding:0 7px;display:grid;place-items:center;border-radius:999px;background:var(--admin-danger-bg);color:var(--admin-danger-text);font-size:12px;font-weight:700}
 .count-badge.none{background:var(--admin-chip);color:var(--admin-muted)}
-.finding-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.finding-list li{display:flex;align-items:flex-start;gap:12px;color:var(--admin-heading);font-size:15px;line-height:1.4}
-.finding-list .dot{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--pk-danger)}
-.timeline{display:grid;gap:10px;margin:0;padding:0 0 0 18px;list-style:none;border-left:2px solid var(--admin-accent-soft)}
-.timeline li{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--admin-text);font-size:14px}
-.timeline li::before{content:'';position:absolute;left:-25px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--pk-accent)}
-.timeline strong{color:var(--admin-heading);font-size:15px}.timeline .status-badge{margin-left:auto}
-.qr-body{display:flex;align-items:center;gap:18px}
-.qr-image{flex:none;padding:6px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:#fff;cursor:pointer;line-height:0}
+.drag-hint{margin-left:auto;color:var(--admin-muted);font-size:12px}
+.open-rows{margin:0;padding:0;list-style:none;border-top:1px solid var(--admin-row-border)}
+.open-rows li{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;padding:13px 20px}
+.open-rows li + li{border-top:1px solid var(--admin-row-border)}
+.open-rows li.marked{cursor:pointer;transition:background .15s}
+.open-rows li.marked:hover,.open-rows li.active{background:rgba(var(--pk-accent-rgb),.08)}
+/* Numara: 3B'de işareti olan bulguda sarı (seçilince kırmızı), yeri belirtilemeyende gri */
+.open-rows .no{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--admin-chip);color:var(--admin-muted);font-size:12px;font-weight:800}
+.open-rows li.marked .no{background:var(--pk-accent);color:var(--pk-on-accent)}
+.open-rows li.active .no{background:#d32f2f;color:#fff}
+.finding-text{min-width:0;color:var(--admin-heading);font-size:14px;line-height:1.4}
+.finding-text b{display:block;font-weight:600}
+.finding-text b + span{margin-top:2px;color:var(--admin-muted);font-size:13px}
+.all-link{display:flex;align-items:center;gap:6px;width:100%;padding:13px 20px;border:0;border-top:1px solid var(--admin-row-border);background:none;color:var(--admin-heading);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.all-link i{color:var(--admin-muted)}.all-link:hover{color:var(--admin-link)}
+.empty-note{padding:0 20px 20px}
+.info-card{padding:18px 20px 20px}
+.info-card h3,.qr-card h3{margin:0 0 4px;color:var(--admin-muted);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.facts{margin:0}
+.facts > div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--admin-row-border)}
+.facts > div:last-child{border-bottom:0}
+.facts dt{color:var(--admin-muted);font-size:14px;white-space:nowrap}
+.facts dd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0;margin:0;color:var(--admin-heading);font-size:14px;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.facts dd small{color:var(--admin-muted);font-size:12px;font-weight:400}
+.due-box{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--admin-accent-soft)}
+.due-box b{color:var(--admin-heading);font-size:22px;font-weight:700;line-height:1}
+.due-box span{color:var(--admin-accent-text);font-size:13px}
+.due-box.overdue{background:var(--admin-danger-bg)}.due-box.overdue b,.due-box.overdue span{color:var(--admin-danger-text)}
+.info-card .primary-button{width:100%;margin-top:14px}
+.qr-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:18px 20px}
+.qr-card h3{grid-column:1 / -1;margin:0}
+.qr-image{padding:5px;border:1px solid var(--admin-border);border-radius:10px;background:#fff;line-height:0;cursor:pointer}
 .qr-image:hover{border-color:var(--pk-accent)}
-.soft-button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 16px;border:0;border-radius:8px;background:var(--admin-accent-soft);color:var(--admin-accent-text);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.soft-button:hover{box-shadow:inset 0 0 0 1px var(--pk-accent)}
+.qr-card .outline-button{justify-self:start}
 .passive-note{display:flex;align-items:flex-start;gap:8px;margin:0;padding:12px 14px;border-radius:10px;background:var(--admin-chip);color:var(--admin-text);font-size:13px;line-height:1.5}.passive-note i{margin-top:2px;color:var(--admin-muted)}.passive-note strong{color:var(--admin-heading)}
 /* Kontroller / Bulgular / Belgeler */
 .tabs-card{overflow:hidden;scroll-margin-top:90px}
-.tabs-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:6px 24px 0;border-bottom:1px solid rgba(145,158,171,.2)}
+.tabs-row{padding:6px 12px 0;border-bottom:1px solid rgba(145,158,171,.2)}
 .tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tabs button{display:inline-flex;align-items:center;gap:9px;padding:14px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--admin-heading);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
-.tabs button i{color:var(--admin-muted);font-size:16px}
-.tabs button:hover{color:var(--admin-accent-text)}.tabs button.active{color:var(--admin-accent-text);border-bottom-color:var(--pk-yellow);font-weight:700}.tabs button.active i{color:var(--admin-accent-text)}
-.history-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 0}
-.bound-note{display:inline-flex;align-items:center;gap:6px;color:var(--admin-muted);font-size:13px}
+.tabs button:hover{color:var(--admin-accent-text)}.tabs button.active{color:var(--admin-accent-text);border-bottom-color:var(--pk-yellow);font-weight:700}
+/* Sayfanın sekmeleri (taslak): gri yazı, seçili koyu + sarı alt çizgi; pencere içindeki sekmeler yukarıdaki gibi kalır */
+.tabs-row .tabs{gap:4px}
+.tabs-row .tabs button{padding:13px 12px;border-bottom-width:2px;color:var(--admin-muted);font-size:14.5px}
+.tabs-row .tabs button:hover,.tabs-row .tabs button.active{color:var(--admin-heading)}
 .primary-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:0 18px;border:0;border-radius:8px;background:var(--pk-accent);color:var(--pk-on-accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 16px rgba(var(--pk-accent-rgb),.24)}.primary-button:hover{background:var(--pk-accent-hover)}.primary-button:disabled{opacity:.55;cursor:not-allowed}
 .outline-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:0 16px;border:1px solid rgba(145,158,171,.32);border-radius:8px;background:var(--admin-card);color:var(--admin-heading);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
 .outline-button i{color:var(--admin-accent-text)}.outline-button:hover{background:rgba(145,158,171,.08)}
@@ -724,8 +766,14 @@ tbody tr:last-child td{border-bottom:0}td strong{color:var(--admin-heading)}
 .photo-actions{display:grid;gap:6px}.photo-actions strong{color:var(--admin-heading);font-size:12px}.photo-actions > div{display:flex;align-items:center;gap:12px}
 .modal-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--admin-border)}
 .modal-actions-left{display:flex;align-items:center;gap:14px;margin-right:auto}
-/* Dar ekranda yan kartlar alt alta, sonra ekipman kartının altına iner */
-@media(max-width:1400px){.top-right{grid-template-columns:minmax(0,1fr);gap:16px}}
-@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}.top-right{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}}
-@media(max-width:800px){.top-right{grid-template-columns:minmax(0,1fr)}.info-card{margin-top:6px}h1{font-size: 22px}.form-grid{grid-template-columns:1fr}.tabs-row{padding-bottom:8px}}
+/* Daralınca (3B varken) sağ sütun açık bulguların altına iner, bilgiler ve karekod yan yana; daha dar: hepsi alt alta */
+@container (max-width: 1024px){
+  .overview-grid.has-3d{grid-template-columns:minmax(0,1fr)}
+  .overview-grid.has-3d .side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@container (max-width: 680px){
+  .overview-grid,.overview-grid.has-3d{grid-template-columns:minmax(0,1fr)}
+  .overview-grid .side,.overview-grid.has-3d .side{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:800px){h1{font-size: 22px}.head-actions{margin-left:0;justify-content:flex-start}.form-grid{grid-template-columns:1fr}}
 </style>

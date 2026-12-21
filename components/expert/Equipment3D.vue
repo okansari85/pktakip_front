@@ -1,0 +1,93 @@
+<template>
+  <!-- 3B bulgu görünümü: model, işaret kartları ve çizgiler lib/ekipman3b'deki türün sahne koduyla bu kutuya kurulur -->
+  <div ref="kutu" class="sahne" />
+</template>
+
+<script setup lang="ts">
+type SahneBulgu = { no: number, parts: string[] }
+type Sahne = { vurgula: (i: number | null) => void, guncelle: (bulgular: SahneBulgu[]) => void, yokEt: () => void }
+
+const props = defineProps<{ slug: string, bulgular: SahneBulgu[], vurgu: number | null }>()
+const emit = defineEmits<{ sec: [index: number | null], yuklenemedi: [] }>()
+
+// Türün sahne kodu (three ile) ayrı parça: yalnız 3B gösterilen sayfada indirilir.
+const SAHNELER: Record<string, () => Promise<{ kur: (kutu: HTMLElement, secenek: object) => Sahne }>> = {
+  forklift: () => import('~/lib/ekipman3b/forklift.js')
+}
+
+const kutu = ref<HTMLElement | null>(null)
+let sahne: Sahne | null = null
+let kapandi = false
+
+onMounted(async () => {
+  try {
+    const { kur } = await SAHNELER[props.slug]!()
+    if (kapandi || !kutu.value) return
+    sahne = kur(kutu.value, { bulgular: props.bulgular, onSec: (i: number | null) => emit('sec', i) })
+    sahne.vurgula(props.vurgu)
+  }
+  catch (e) {
+    // WebGL kapalı / desteklenmiyor ya da parça indirilemedi: 3B alanı gizlenir, bulgu satırları kalır
+    console.error('3B görünüm kurulamadı', e)
+    if (!kapandi) emit('yuklenemedi')
+  }
+})
+// Kartlar yalnız bulgular gerçekten değişince yeniden kurulur (ekipman başka bir nedenle yenilendiğinde değil).
+watch(() => JSON.stringify(props.bulgular), () => sahne?.guncelle(props.bulgular))
+watch(() => props.vurgu, i => sahne?.vurgula(i))
+onBeforeUnmount(() => {
+  kapandi = true
+  sahne?.yokEt()
+  sahne = null
+})
+</script>
+
+<style scoped>
+/* Taslaktaki gömülü sahne: zemin kartın kendisi; kartlar ve çizgiler sahne kodunun eklediği öğeler (:deep) */
+.sahne { position: relative; height: 440px; overflow: hidden; --cizgi: #3d4248; }
+:global(.dark-theme) .sahne { --cizgi: #cbd5e1; }
+.sahne :deep(canvas) { position: absolute; inset: 0; cursor: grab; }
+.sahne :deep(svg.cizgiler) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sahne :deep(.bag) { stroke: var(--cizgi); stroke-width: 1.4; transition: stroke .2s, opacity .3s; }
+.sahne :deep(.nokta) { fill: var(--pk-accent); stroke: var(--cizgi); stroke-width: 1.4; transition: fill .2s, opacity .3s; }
+.sahne :deep(.bag.sec) { stroke: #d32f2f; stroke-width: 2; }
+.sahne :deep(.nokta.sec) { fill: #d32f2f; stroke: #fff; }
+.sahne :deep(.bag.sonuk), .sahne :deep(.nokta.sonuk) { opacity: .3; }
+.sahne :deep(.bag.arka), .sahne :deep(.nokta.arka) { opacity: .18; }
+.sahne :deep(.bag.arka) { stroke-dasharray: 4 3; }
+.sahne :deep(.bag.gizli), .sahne :deep(.nokta.gizli) { opacity: 0; }
+/* Hap biçimli işaret kartı: solda yuvarlak içinde sabit teknik çizim + numara, sağda parça adı */
+.sahne :deep(.cagri) {
+  position: absolute; left: 0; top: 0; width: 196px; display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px;
+  background: #fff; border: 1px solid #eee9d8; border-radius: 999px; box-shadow: 0 6px 18px rgba(40, 35, 10, .10);
+  cursor: pointer; opacity: 0; transition: opacity .45s, border-color .2s, box-shadow .2s; will-change: transform;
+}
+.sahne :deep(.cagri.on) { opacity: 1; }
+.sahne :deep(.cagri.sonuk) { opacity: .45; }
+.sahne :deep(.cagri.sec) { border-color: #d32f2f; box-shadow: 0 6px 20px rgba(211, 47, 47, .18); }
+.sahne :deep(.yuva) { position: relative; flex: none; width: 58px; height: 58px; border-radius: 50%; background: #fffdf5; border: 1px solid #f1e6c2; }
+.sahne :deep(.yuva svg) { display: block; width: 100%; height: 100%; }
+.sahne :deep(.no) {
+  position: absolute; top: -5px; left: -5px; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%;
+  background: var(--pk-accent); color: #22272b; font-size: 12px; font-weight: 800;
+}
+.sahne :deep(.cagri.sec .no) { background: #d32f2f; color: #fff; }
+.sahne :deep(.yazi) { min-width: 0; color: #22272b; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.sahne :deep(.yazi small) { display: block; margin-top: 2px; color: #6b7280; font-size: 11.5px; font-weight: 500; }
+/* Teknik çizim: gri çizgi / dolgu, kusur kırmızı */
+.sahne :deep(.cz) { fill: none; stroke: #2b2f34; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.sahne :deep(.cz.dolu) { fill: #eceef0; }
+.sahne :deep(.cz.koyu) { fill: #cfd3d8; }
+.sahne :deep(.cz.ak) { fill: #fff; }
+.sahne :deep(.cz.ince) { stroke-width: 1.3; stroke: #7b8189; }
+.sahne :deep(.cz.kesik) { stroke-dasharray: 3 2; stroke: #9aa0a7; }
+.sahne :deep(.kus) { fill: none; stroke: #d32f2f; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sahne :deep(.kus.dolu) { fill: #d32f2f; stroke: none; }
+.sahne :deep(.olcu) { font: 700 9.5px 'Segoe UI', system-ui, sans-serif; fill: #2b2f34; text-anchor: middle; }
+.sahne :deep(.olcu.k) { fill: #d32f2f; }
+/* Dar sahne (telefon): kart yalnız yuvarlak çizim + numara; parça adı aşağıdaki satırda */
+.sahne.dar :deep(.cagri) { width: 52px; gap: 0; padding: 3px; }
+.sahne.dar :deep(.yuva) { width: 44px; height: 44px; }
+.sahne.dar :deep(.yazi) { display: none; }
+@media (max-width: 640px) { .sahne { height: 380px; } }
+</style>
