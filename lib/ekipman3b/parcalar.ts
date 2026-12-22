@@ -20,6 +20,8 @@ export const MODEL_PARCALARI: Record<string, Record<string, string>> = {
     on_cam: 'Ön cam / silecek',
     koltuk: 'Koltuk / emniyet sensörü',
     direksiyon: 'Direksiyon ve kumanda kolları',
-    ayna: 'Dikiz aynası'
+    ayna: 'Dikiz aynası',
+    yuk_diyagrami: 'Yük diyagramı',
+    pk_etiketi: 'Periyodik kontrol etiketi'
   }
 }
