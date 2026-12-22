@@ -64,7 +64,11 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   'cephe-iskelesi': () => import('~/lib/ekipman3b/cephe-iskelesi.js'),
   'yuk-asansoru-insan-tasimali': () => import('~/lib/ekipman3b/yuk-asansoru-insan-tasimali.js'),
   'engelli-platformu': () => import('~/lib/ekipman3b/engelli-platformu.js'),
-  trafo: () => import('~/lib/ekipman3b/trafo.js')
+  trafo: () => import('~/lib/ekipman3b/trafo.js'),
+  dozer: () => import('~/lib/ekipman3b/dozer.js'),
+  greyder: () => import('~/lib/ekipman3b/greyder.js'),
+  silindir: () => import('~/lib/ekipman3b/silindir.js'),
+  'damperli-kamyon': () => import('~/lib/ekipman3b/damperli-kamyon.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
