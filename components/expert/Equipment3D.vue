@@ -18,7 +18,17 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   'basincli-hava-tanki': () => import('~/lib/ekipman3b/basincli-hava-tanki.js'),
   transpalet: () => import('~/lib/ekipman3b/transpalet.js'),
   jenerator: () => import('~/lib/ekipman3b/jenerator.js'),
-  'yangin-dolabi': () => import('~/lib/ekipman3b/yangin-dolabi.js')
+  'yangin-dolabi': () => import('~/lib/ekipman3b/yangin-dolabi.js'),
+  'istif-makinesi': () => import('~/lib/ekipman3b/istif-makinesi.js'),
+  'kopru-vinc': () => import('~/lib/ekipman3b/kopru-vinc.js'),
+  'depolama-rafi': () => import('~/lib/ekipman3b/depolama-rafi.js'),
+  'buhar-kazani': () => import('~/lib/ekipman3b/buhar-kazani.js'),
+  'arac-kaldirma-lifti': () => import('~/lib/ekipman3b/arac-kaldirma-lifti.js'),
+  'kalorifer-kazani': () => import('~/lib/ekipman3b/kalorifer-kazani.js'),
+  hidrofor: () => import('~/lib/ekipman3b/hidrofor.js'),
+  'lpg-tanki': () => import('~/lib/ekipman3b/lpg-tanki.js'),
+  konveyor: () => import('~/lib/ekipman3b/konveyor.js'),
+  'yuk-asansoru': () => import('~/lib/ekipman3b/yuk-asansoru.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
