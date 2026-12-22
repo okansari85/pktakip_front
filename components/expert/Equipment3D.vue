@@ -49,7 +49,12 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   caraskal: () => import('~/lib/ekipman3b/caraskal.js'),
   'sepetli-platform': () => import('~/lib/ekipman3b/sepetli-platform.js'),
   'yuruyen-merdiven': () => import('~/lib/ekipman3b/yuruyen-merdiven.js'),
-  'kaldirma-aksesuari': () => import('~/lib/ekipman3b/kaldirma-aksesuari.js')
+  'kaldirma-aksesuari': () => import('~/lib/ekipman3b/kaldirma-aksesuari.js'),
+  torna: () => import('~/lib/ekipman3b/torna.js'),
+  freze: () => import('~/lib/ekipman3b/freze.js'),
+  cnc: () => import('~/lib/ekipman3b/cnc.js'),
+  taslama: () => import('~/lib/ekipman3b/taslama.js'),
+  matkap: () => import('~/lib/ekipman3b/matkap.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
