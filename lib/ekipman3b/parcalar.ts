@@ -1,6 +1,8 @@
 // 3B modeli olan ekipman türleri (type.slug) ve parçaları: anahtar → ekranda görünen ad.
 // Backend açık bulguların parts alanında bu anahtarları gönderir; listede olmayan anahtar 3B'de işaretlenmez.
-// three içermez: sayfa bu dosyayı doğrudan alır, sahne kodu (forklift.js) yalnız 3B gösterilecekse yüklenir.
+// Bir anahtar parçanın bütün örneklerini kapsar (iki ray, bütün makaralar, dört ayak ...): bulguda hangi yan olduğu bilinmiyor.
+// three içermez: sayfa bu dosyayı doğrudan alır, türün sahne kodu (forklift.js ...) yalnız 3B gösterilecekse yüklenir.
+// Yeni tür: buraya parçalar + lib/ekipman3b/<tür>.js (NOKTA, CIZIM, modelKur; sahne.js'e bakın) + Equipment3D.vue'daki SAHNELER satırı.
 export const MODEL_PARCALARI: Record<string, Record<string, string>> = {
   forklift: {
     zincir: 'Kaldırma zinciri',
@@ -23,5 +25,82 @@ export const MODEL_PARCALARI: Record<string, Record<string, string>> = {
     ayna: 'Dikiz aynası',
     yuk_diyagrami: 'Yük diyagramı',
     pk_etiketi: 'Periyodik kontrol etiketi'
+  },
+  'endustriyel-kapi': {
+    panel: 'Kapı panelleri',
+    pencere: 'Pencereler',
+    mentese: 'Panel menteşeleri',
+    ray: 'Raylar',
+    makara: 'Makaralar',
+    yay: 'Burulma yayları',
+    fren: 'Fren tertibatı (düşme önleyici)',
+    halat: 'Halatlar',
+    motor: 'Motor (redüktör)',
+    kumanda: 'Kumanda kutusu',
+    acil_stop: 'Acil durdurma butonu',
+    fotosel: 'Fotoseller',
+    emniyet_kenari: 'Alt emniyet kenarı',
+    fitil: 'Fitil (conta)',
+    uyari_etiketi: 'Periyodik kontrol etiketi'
+  },
+  'basincli-hava-tanki': {
+    govde: 'Tank gövdesi',
+    ust_kapak: 'Üst kapak',
+    alt_kapak: 'Alt kapak',
+    ayak: 'Ayaklar',
+    ankraj: 'Ankraj cıvataları',
+    emniyet_valfi: 'Emniyet valfi',
+    manometre: 'Manometre',
+    presostat: 'Presostat (basınç şalteri)',
+    giris_vanasi: 'Giriş vanası',
+    cikis_vanasi: 'Çıkış vanası',
+    tahliye_vanasi: 'Tahliye (drenaj) vanası',
+    muayene_kapagi: 'Muayene (el deliği) kapağı',
+    isim_plakasi: 'İsim plakası',
+    pk_etiketi: 'Periyodik kontrol etiketi'
+  },
+  transpalet: {
+    govde: 'Gövde (kaput)',
+    aku: 'Akü / akü göstergesi',
+    acil_stop: 'Acil stop butonu',
+    kontak: 'Kontak anahtarı',
+    kumanda_kolu: 'Kumanda kolu',
+    korna: 'Korna butonu',
+    karin_butonu: 'Karın emniyet butonu',
+    tahrik_tekeri: 'Tahrik tekeri',
+    denge_tekeri: 'Denge tekerleri',
+    hidrolik: 'Hidrolik kaldırma',
+    catal: 'Çatallar',
+    yuk_tekeri: 'Yük tekerleri',
+    yuk_diyagrami: 'Kapasite etiketi',
+    pk_etiketi: 'Periyodik kontrol etiketi'
+  },
+  jenerator: {
+    kabin: 'Kabin',
+    kapi: 'Kabin kapıları',
+    yakit_tanki: 'Yakıt tankı',
+    topraklama: 'Topraklama bağlantısı',
+    titresim_takozu: 'Titreşim takozları',
+    motor: 'Motor',
+    radyator: 'Radyatör',
+    alternator: 'Alternatör',
+    cikis_salteri: 'Çıkış şalteri ve kabloları',
+    aku: 'Akü',
+    egzoz: 'Egzoz hattı',
+    kontrol_paneli: 'Kontrol paneli',
+    acil_stop: 'Acil stop butonu',
+    pk_etiketi: 'Periyodik kontrol etiketi'
+  },
+  'yangin-dolabi': {
+    govde: 'Dolap gövdesi',
+    kapi: 'Dolap kapağı',
+    cam: 'Kapak camı',
+    kilit: 'Dolap kilidi',
+    mentese: 'Menteşeler',
+    makara: 'Hortum makarası',
+    hortum: 'Yangın hortumu',
+    lans: 'Lans (nozul)',
+    vana: 'Giriş vanası',
+    on_alan: 'Dolap önü'
   }
 }

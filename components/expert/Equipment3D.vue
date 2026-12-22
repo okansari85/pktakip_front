@@ -10,9 +10,15 @@ type Sahne = { vurgula: (i: number | null) => void, guncelle: (bulgular: SahneBu
 const props = defineProps<{ slug: string, bulgular: SahneBulgu[], vurgu: number | null }>()
 const emit = defineEmits<{ sec: [index: number | null], yuklenemedi: [] }>()
 
-// Türün sahne kodu (three ile) ayrı parça: yalnız 3B gösterilen sayfada indirilir.
-const SAHNELER: Record<string, () => Promise<{ kur: (kutu: HTMLElement, secenek: object) => Sahne }>> = {
-  forklift: () => import('~/lib/ekipman3b/forklift.js')
+// Ortak sahne (sahne.js) ve türün model kodu (three ile) ayrı parçalar: yalnız 3B gösterilen sayfada, yalnız o tür indirilir.
+// Anahtar: ekipman türünün slug'ı; parça adları parcalar.ts'te.
+const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
+  forklift: () => import('~/lib/ekipman3b/forklift.js'),
+  'endustriyel-kapi': () => import('~/lib/ekipman3b/endustriyel-kapi.js'),
+  'basincli-hava-tanki': () => import('~/lib/ekipman3b/basincli-hava-tanki.js'),
+  transpalet: () => import('~/lib/ekipman3b/transpalet.js'),
+  jenerator: () => import('~/lib/ekipman3b/jenerator.js'),
+  'yangin-dolabi': () => import('~/lib/ekipman3b/yangin-dolabi.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
@@ -21,9 +27,9 @@ let kapandi = false
 
 onMounted(async () => {
   try {
-    const { kur } = await SAHNELER[props.slug]!()
+    const [{ kur }, { default: tur }] = await Promise.all([import('~/lib/ekipman3b/sahne.js'), SAHNELER[props.slug]!()])
     if (kapandi || !kutu.value) return
-    sahne = kur(kutu.value, { bulgular: props.bulgular, onSec: (i: number | null) => emit('sec', i) })
+    sahne = kur(kutu.value, { bulgular: props.bulgular, onSec: (i: number | null) => emit('sec', i) }, tur) as Sahne
     sahne.vurgula(props.vurgu)
   }
   catch (e) {

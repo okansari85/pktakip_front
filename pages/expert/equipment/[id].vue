@@ -53,6 +53,11 @@
       <div class="board">
         <section v-if="show3d" class="card scene-card">
           <ExpertEquipment3D :slug="equipment.type.slug" :bulgular="sceneFindings" :vurgu="highlightedFinding" @sec="selectedFinding = $event" @yuklenemedi="scene3dFailed = true" />
+          <!-- Açık bulgu yok ve durum Uygun: sol üstte yeşil tik rozeti; model işaretsiz döner -->
+          <div v-if="allClear" class="clear-badge">
+            <span class="clear-pill"><span class="tick"><PkIcon class="pi pi-check" /></span>Uygun</span>
+            <small>Açık bulgu yok</small>
+          </div>
           <small class="drag-hint">Sürükleyerek çevirebilirsiniz</small>
         </section>
 
@@ -75,6 +80,7 @@
               </div>
             </li>
           </ul>
+          <p v-else-if="allClear" class="clear-note"><span class="tick"><PkIcon class="pi pi-check" /></span>Açık bulgu yok</p>
           <p v-else class="muted empty-note">Açık bulgu yok.</p>
           <button v-if="openFindings.length && latest" class="all-link" type="button" @click="showLatestFindings">Tüm bulgular <PkIcon class="pi pi-angle-right" /></button>
         </section>
@@ -410,9 +416,12 @@ const openFindings = computed(() => {
     return { id: finding.id ?? index, no: index + 1, text: finding.text, parts, label: parts.map(key => partNames.value[key]).join(', ') }
   })
 })
-// 3B görünüm: türün modeli varsa ve en az bir bulgunun yeri belliyse (WebGL kurulamazsa yalnız satırlar kalır).
+// 3B görünüm: türün modeli varsa hep; yeri belli açık bulgular işaretlenir, yoksa model işaretsiz döner (WebGL kurulamazsa yalnız satırlar kalır).
+const hasModel = computed(() => !!MODEL_PARCALARI[equipment.value?.type?.slug])
 const scene3dFailed = ref(false)
-const show3d = computed(() => !scene3dFailed.value && openFindings.value.some(finding => finding.parts.length > 0))
+const show3d = computed(() => !scene3dFailed.value && hasModel.value)
+// Modeli olan türde açık bulgu yok ve durum Uygun: 3B'de ve bulgu sütununda yeşil tik (durum Uygun değilse eski boş yazı kalır)
+const allClear = computed(() => hasModel.value && !openFindings.value.length && equipment.value?.status === 'uygun')
 const sceneFindings = computed(() => openFindings.value.map(finding => ({ no: finding.no, parts: finding.parts })))
 const isMarked = (finding: { parts: string[] }) => show3d.value && finding.parts.length > 0
 // Satırın üzerine gelince / tıklayınca (ya da 3B'de karta tıklayınca) o bulgunun parçası 3B'de kırmızı.
@@ -691,6 +700,13 @@ h3{margin:0;color:var(--admin-heading);font-size:17px;font-weight:700}
 .scene-card{grid-column:1;grid-row:1;position:relative;overflow:hidden}
 /* Sahnenin alttaki 34 px'lik şeridine işaret kartı girmez; ipucu orada */
 .drag-hint{position:absolute;right:16px;bottom:10px;color:var(--admin-muted);font-size:12px;pointer-events:none}
+/* Açık bulgu yok + durum Uygun: 3B kartının sol üstünde yeşil tik rozeti (Aktif rozeti üslubunda), bulgu sütununda aynı tik */
+.clear-badge{position:absolute;top:14px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.clear-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;background:#e6f5ec;color:#1e8e5a;font-size:12px;font-weight:600}
+.clear-badge small{padding-left:4px;color:var(--admin-muted);font-size:11.5px}
+.tick{flex:none;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#1e8e5a;color:#fff;font-size:10px}
+.tick :deep(svg){stroke-width:3.2}
+.clear-note{display:flex;align-items:center;gap:8px;margin:0;padding:0 16px 16px;color:var(--admin-heading);font-size:13.5px;font-weight:600}
 .side{grid-column:3;grid-row:1 / 3;display:flex;flex-direction:column;gap:14px;min-width:0}
 .findings-card{grid-column:2;grid-row:1;display:flex;flex-direction:column;overflow:hidden}
 .findings-card.wide{grid-column:1 / 3}
