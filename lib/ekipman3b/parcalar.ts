@@ -631,5 +631,25 @@ export const MODEL_PARCALARI: Record<string, Record<string, string>> = {
     kafa_koruyucu: 'Kafa koruyucu levha',
     uyari_levhasi: 'Uyarı levhası',
     pk_etiketi: 'Periyodik kontrol etiketi'
+  },
+  'kaldirma-aksesuari': {
+    stand: 'Askı standı',
+    ana_halka: 'Ana halka',
+    zincir_sapan: 'Zincir sapan (ara halkalar, kısaltıcılar)',
+    zincir_kolu: 'Zincir kolları',
+    uc_kancasi: 'Uç kancaları',
+    emniyet_mandali: 'Uç kancası emniyet mandalları',
+    kimlik_plakasi: 'Zincir sapan kimlik plakası',
+    halat_sapan: 'Çelik tel halat sapan',
+    pres_kovani: 'Halat sapan pres kovanları',
+    kusak_sapan: 'Polyester kuşak sapanlar',
+    kaldirma_kancasi: 'Döner kaldırma kancası',
+    kilit: 'Omega kilit',
+    gozlu_civata: 'Gözlü cıvata (mapa)',
+    levha_kiskaci: 'Levha kıskacı',
+    traves: 'Kaldırma kirişi (travers)',
+    kapasite_tablosu: 'Çalışma yükü (ÇY) tablosu',
+    renk_kodu: 'Muayene renk kodu levhası',
+    pk_etiketi: 'Periyodik kontrol etiketi'
   }
 }

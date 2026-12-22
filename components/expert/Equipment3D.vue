@@ -48,7 +48,8 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   'mobil-vinc': () => import('~/lib/ekipman3b/mobil-vinc.js'),
   caraskal: () => import('~/lib/ekipman3b/caraskal.js'),
   'sepetli-platform': () => import('~/lib/ekipman3b/sepetli-platform.js'),
-  'yuruyen-merdiven': () => import('~/lib/ekipman3b/yuruyen-merdiven.js')
+  'yuruyen-merdiven': () => import('~/lib/ekipman3b/yuruyen-merdiven.js'),
+  'kaldirma-aksesuari': () => import('~/lib/ekipman3b/kaldirma-aksesuari.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
