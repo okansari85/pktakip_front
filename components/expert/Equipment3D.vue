@@ -38,7 +38,12 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   boyler: () => import('~/lib/ekipman3b/boyler.js'),
   otoklav: () => import('~/lib/ekipman3b/otoklav.js'),
   'lpg-tupu': () => import('~/lib/ekipman3b/lpg-tupu.js'),
-  'tasinabilir-gaz-tupu': () => import('~/lib/ekipman3b/tasinabilir-gaz-tupu.js')
+  'tasinabilir-gaz-tupu': () => import('~/lib/ekipman3b/tasinabilir-gaz-tupu.js'),
+  'asetilen-tupu': () => import('~/lib/ekipman3b/asetilen-tupu.js'),
+  'manifoldlu-tup-demeti': () => import('~/lib/ekipman3b/manifoldlu-tup-demeti.js'),
+  'kriyojenik-tank': () => import('~/lib/ekipman3b/kriyojenik-tank.js'),
+  'tehlikeli-sivi-tanki': () => import('~/lib/ekipman3b/tehlikeli-sivi-tanki.js'),
+  'portal-vinc': () => import('~/lib/ekipman3b/portal-vinc.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
