@@ -54,7 +54,12 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   freze: () => import('~/lib/ekipman3b/freze.js'),
   cnc: () => import('~/lib/ekipman3b/cnc.js'),
   taslama: () => import('~/lib/ekipman3b/taslama.js'),
-  matkap: () => import('~/lib/ekipman3b/matkap.js')
+  matkap: () => import('~/lib/ekipman3b/matkap.js'),
+  akumulator: () => import('~/lib/ekipman3b/akumulator.js'),
+  'yukleme-rampasi': () => import('~/lib/ekipman3b/yukleme-rampasi.js'),
+  'mekanik-pres': () => import('~/lib/ekipman3b/mekanik-pres.js'),
+  'hidrolik-pres': () => import('~/lib/ekipman3b/hidrolik-pres.js'),
+  'abkant-pres': () => import('~/lib/ekipman3b/abkant-pres.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
