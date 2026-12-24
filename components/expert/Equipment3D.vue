@@ -73,7 +73,23 @@ const SAHNELER: Record<string, () => Promise<{ default: object }>> = {
   'beko-loder': () => import('~/lib/ekipman3b/beko-loder.js'),
   ekskavator: () => import('~/lib/ekipman3b/ekskavator.js'),
   'agac-isleme': () => import('~/lib/ekipman3b/agac-isleme.js'),
-  'giyotin-makas': () => import('~/lib/ekipman3b/giyotin-makas.js')
+  'giyotin-makas': () => import('~/lib/ekipman3b/giyotin-makas.js'),
+  'pompa-kontrol-panosu': () => import('~/lib/ekipman3b/pompa-kontrol-panosu.js'),
+  'basinc-tanki': () => import('~/lib/ekipman3b/basinc-tanki.js'),
+  'su-deposu': () => import('~/lib/ekipman3b/su-deposu.js'),
+  'hidrant-kabini': () => import('~/lib/ekipman3b/hidrant-kabini.js'),
+  'sprinkler-vana-istasyonu': () => import('~/lib/ekipman3b/sprinkler-vana-istasyonu.js'),
+  'zon-kontrol-vanasi': () => import('~/lib/ekipman3b/zon-kontrol-vanasi.js'),
+  'itfaiye-su-verme-agzi': () => import('~/lib/ekipman3b/itfaiye-su-verme-agzi.js'),
+  'yangin-kolonu': () => import('~/lib/ekipman3b/yangin-kolonu.js'),
+  'kopuk-konsantre-tanki': () => import('~/lib/ekipman3b/kopuk-konsantre-tanki.js'),
+  'kopuk-oranlayici': () => import('~/lib/ekipman3b/kopuk-oranlayici.js'),
+  'gazli-sondurme-tupu': () => import('~/lib/ekipman3b/gazli-sondurme-tupu.js'),
+  'sondurme-kontrol-paneli': () => import('~/lib/ekipman3b/sondurme-kontrol-paneli.js'),
+  'davlumbaz-sondurme-unitesi': () => import('~/lib/ekipman3b/davlumbaz-sondurme-unitesi.js'),
+  'duman-egzoz-fani': () => import('~/lib/ekipman3b/duman-egzoz-fani.js'),
+  'basinclandirma-fani': () => import('~/lib/ekipman3b/basinclandirma-fani.js'),
+  'duman-damperi': () => import('~/lib/ekipman3b/duman-damperi.js')
 }
 
 const kutu = ref<HTMLElement | null>(null)
